@@ -85,27 +85,27 @@ Make sure these paths correctly point to the locations of your dataset and suppo
 python data_generation.py
 ```
 
-This script will generate the **`banana_disease.jsonl`** instruction dataset.
+This script will generate the **`banana_disease.jsonl`** instruction dataset, This file contains the question and answer pairs.
 
 ## 6. Convert Data Format
 
-Run the following script to convert the generated data into the required format:
+After generating the instruction dataset, it needs to be converted into the **LLaVA fine-tuning format**.
+
+1. Open the `data_format_convert.py` file and update the following paths:
+
+```
+INPUT_FILE = "banana_disease.jsonl"     # Generated dataset
+OUTPUT_FILE = "banana.json"
+```
+
+2. Run the following command to convert the dataset:
 
 ```bash
 python data_format_convert.py
 ```
 
-Make sure to update the input `.jsonl` file name in the script if needed.
-
----
-
-## Notes
-
-- Python version: **3.10.19**
-- Framework: **PyTorch + LLaVA**
-- GPU recommended for training.
-
----
+This script will generate a **`banana.json`** file.  
+The format of this file is compatible with **LLaVA fine-tuning**.
 
 ## Model Release
 
