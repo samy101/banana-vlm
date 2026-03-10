@@ -42,7 +42,7 @@ https://data.mendeley.com/datasets/6243z8r6t6/1
 
 For this experiment, we provide a **preprocessed version of the dataset**:  
 https://drive.google.com/file/d/1oITuav4wgZB3NwJugUKX0X1FBJ6xn6F7/view?usp=sharing
-
+---
 Download the dataset from the above link and place it in the project directory before running the scripts.
 dataset will look loke this 
 test
@@ -54,7 +54,6 @@ test
 ├── pestalotiopsis
 ├── sigatoka
 └── yellow_and_black_sigatoka
----
 
 ## 5. Data Preparation
 
