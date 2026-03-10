@@ -1,18 +1,86 @@
-# Banana-VLM: Experiment Reproducing
+# Banana-VLM: Experiment Reproduction
 
-## Steps to Reproduce the Experiment
+This repository provides the code and instructions to reproduce the experiments for **Banana-VLM**.
 
-first clone this github repo.
+---
+
+## 1. Clone the Repository
+
+First, clone this repository to your local machine:
+
+```bash
 git clone https://github.com/samy101/banana-vlm.git
+cd banana-vlm
+```
 
-create a conda environment for this project.
+---
 
+## 2. Create a Conda Environment
+
+Create a new conda environment with Python 3.10:
+
+```bash
 conda create -n bananavlm python=3.10.19
 conda activate bananavlm
+```
 
-install requirements.txt
+---
 
+## 3. Install Dependencies
+
+Install the required Python packages using the provided `requirements.txt` file:
+
+```bash
 pip install -r requirements.txt
+```
+
+---
+
+## 4. Download Dataset
+
+Download the preprocessed dataset from the following link:
+
+https://drive.google.com/file/d/1oITuav4wgZB3NwJugUKX0X1FBJ6xn6F7/view?usp=sharing
+
+After downloading, extract the dataset and place it inside the project directory.
+
+---
+
+## 5. Data Preparation
+
+Navigate to the dataset generation script and update the dataset path if necessary. Then run:
+
+```bash
+python data_generation.py
+```
+
+This will generate the `banana.jsonl` instruction dataset.
+
+---
+
+## 6. Convert Data Format
+
+Run the following script to convert the generated data into the required format:
+
+```bash
+python data_format_convert.py
+```
+
+Make sure to update the input `.jsonl` file name in the script if needed.
+
+---
+
+## Notes
+
+- Python version: **3.10.19**
+- Framework: **PyTorch + LLaVA**
+- GPU recommended for training.
+
+---
+
+## Model Release
+
+The trained **Banana-VLM model will be released soon.**
 
 Step 1: Dataset
 Datset is used in this experiment is a subset of multicorp dataset available at https://data.mendeley.com/datasets/6243z8r6t6/1. A Preprocessed version is availble at https://drive.google.com/file/d/1oITuav4wgZB3NwJugUKX0X1FBJ6xn6F7/view?usp=sharing. click the link and download the dataset.
