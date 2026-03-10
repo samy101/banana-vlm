@@ -69,7 +69,7 @@ After downloading the dataset (image-only), the next stage is to **synthesize th
    - `attributes`
    - `external_knowledge`
 
-3. Open the `data_generation.py` file and update the dataset paths as shown below:
+3. Open the `data_generation.py` file and set the below paths accordingly :
 
 ```
 DATASET_DIR = Path("dataset")
