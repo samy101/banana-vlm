@@ -106,3 +106,45 @@ python data_format_convert.py
 
 This script will generate a **`banana.json`** file.  
 The format of this file is compatible with **LLaVA fine-tuning**.
+
+# Model Fine-tuning
+Please see the official documentation [LLaVA Official Repository](https://github.com/haotian-liu/LLaVA) for more details or follow the below steps.
+
+Important: Only Linux is supported. For macOS/Windows, follow instructions in the LLaVA repo.
+```
+# Clone the LLaVA repository
+git clone https://github.com/haotian-liu/LLaVA.git
+cd LLaVA
+
+# Create and activate environment
+conda create -n llava python=3.10 -y
+conda activate llava
+
+# Install dependencies
+pip install --upgrade pip
+pip install -e .
+pip install -e ".[train]"
+pip install flash-attn --no-build-isolation
+
+# (Optional) If upgrading:
+git pull
+pip install -e .
+
+# If errors occur, try:
+# pip install flash-attn --no-build-isolation --no-cache-dir
+```
+copy the dataset folder and paddy_disease_llava.json inside the playground folder and run the below command in terminal 
+```
+bash scripts/v1_5/finetune_task_lora.sh
+```
+Please adjust the below file path inside scripts/v1_5/finetune_task_lora.sh if needed
+--data_path ./playground/data/llava_v1_5_mix665k.json \
+--image_folder ./playground/data/dataset
+```
+✅ Done!
+
+References
+- [LLaVA Official Repository](https://github.com/haotian-liu/LLaVA)
+- [Ollama](https://ollama.com/)
+- [Kaggle Dataset](https://www.kaggle.com/competitions/paddy-disease-classification/data)
+
