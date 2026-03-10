@@ -59,17 +59,33 @@ banana_images
 └── yellow_and_black_sigatoka
 ```
 
-## 5. Data Preparation
+## 5. BananaInstruct Curation
 
-Navigate to the dataset generation script and update the dataset path if necessary. Then run:
+After downloading the dataset (image-only), the next stage is to **synthesize the Question–Answer instruction data**.
+
+1. Navigate to the `BananaInstruct` directory.
+
+2. Unzip the following folders:
+   - `attributes`
+   - `external_knowledge`
+
+3. Open the `data_generation.py` file and update the dataset paths as shown below:
+
+```
+DATASET_DIR = Path("dataset")
+ATTRIBUTES_DIR = Path("other/attribute")
+EXTERNAL_DIR = Path("other/new_external")
+```
+
+Make sure these paths correctly point to the locations of your dataset and supporting files.
+
+4. Then run the following command:
 
 ```bash
 python data_generation.py
 ```
 
-This will generate the `banana.jsonl` instruction dataset.
-
----
+This script will generate the **`banana_disease.jsonl`** instruction dataset.
 
 ## 6. Convert Data Format
 
