@@ -35,15 +35,25 @@ pip install -r requirements.txt
 ```
 
 ---
-
 ## 4. Download Dataset
 
-Download the preprocessed dataset from the following link:
+The original dataset is available at:  
+https://data.mendeley.com/datasets/6243z8r6t6/1
 
+For this experiment, we provide a **preprocessed version of the dataset**:  
 https://drive.google.com/file/d/1oITuav4wgZB3NwJugUKX0X1FBJ6xn6F7/view?usp=sharing
 
-After downloading, extract the dataset and place it inside the project directory.
-
+Download the dataset from the above link and place it in the project directory before running the scripts.
+dataset will look loke this 
+test
+├── bract_mosaic_virus
+├── cordana
+├── healthy
+├── moko
+├── panama
+├── pestalotiopsis
+├── sigatoka
+└── yellow_and_black_sigatoka
 ---
 
 ## 5. Data Preparation
