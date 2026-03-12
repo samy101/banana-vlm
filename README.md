@@ -159,10 +159,7 @@ Start the fine-tuning process using the following command:
 ```
 bash scripts/v1_5/finetune_task_lora.sh
 ```
-Please adjust the below file path inside scripts/v1_5/finetune_task_lora.sh if needed
---data_path ./playground/data/llava_v1_5_mix665k.json \
---image_folder ./playground/data/dataset
-```
+
 ✅ Done!
 
 References
