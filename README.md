@@ -107,10 +107,22 @@ python data_format_convert.py
 This script will generate a **`banana.json`** file.  
 The format of this file is compatible with **LLaVA fine-tuning**.
 
-# Model Fine-tuning
-Please see the official documentation [LLaVA Official Repository](https://github.com/haotian-liu/LLaVA) for more details or follow the below steps.
 
-Important: Only Linux is supported. For macOS/Windows, follow instructions in the LLaVA repo.
+## Model Fine-tuning
+
+Please see the official documentation:  
+[LLaVA Official Repository](https://github.com/haotian-liu/LLaVA)
+
+**Important:** Only **Linux** is officially supported. For **macOS/Windows**, please follow the instructions provided in the LLaVA repository.
+
+To reproduce this experiment, download the **question–answer annotation file** and the **image dataset** from the `Dataset` directory.
+
+---
+
+## LLaVA Setup
+
+Clone the LLaVA repository and install the required dependencies.
+
 ```
 # Clone the LLaVA repository
 git clone https://github.com/haotian-liu/LLaVA.git
@@ -133,7 +145,17 @@ pip install -e .
 # If errors occur, try:
 # pip install flash-attn --no-build-isolation --no-cache-dir
 ```
-copy the dataset folder and paddy_disease_llava.json inside the playground folder and run the below command in terminal 
+Prepare the Dataset
+Copy the dataset folder and the banana.json annotation file into:  LLaVA/playground/data/
+
+Configure the Training Script
+Open the following file: scripts/v1_5/finetune_task_lora.sh, Modify the dataset paths as shown below:
+```
+--data_path ./playground/data/llava_v1_5_mix665k.json \   # Replace with path/to/banana.json
+--image_folder ./playground/data/                         # Replace with path/to/image_dataset
+```
+**Run Training**
+Start the fine-tuning process using the following command:
 ```
 bash scripts/v1_5/finetune_task_lora.sh
 ```
@@ -146,5 +168,5 @@ Please adjust the below file path inside scripts/v1_5/finetune_task_lora.sh if n
 References
 - [LLaVA Official Repository](https://github.com/haotian-liu/LLaVA)
 - [Ollama](https://ollama.com/)
-- [Kaggle Dataset](https://www.kaggle.com/competitions/paddy-disease-classification/data)
+- [Multi-crop Disease Dataset](https://data.mendeley.com/datasets/6243z8r6t6/1)
 
