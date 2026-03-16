@@ -168,15 +168,7 @@ Each image is accompanied by metadata derived from the dataset:
 * disease class label
 * plant type
 * healthy/diseased status
-
-Example metadata:
-
-```
-Plant: Banana
-Diseased: Yes
-Disease: Yellow and Black Sigatoka
-```
-
+  
 ---
 
 ## Prompt Template
@@ -184,14 +176,10 @@ Disease: Yellow and Black Sigatoka
 The following prompt is used for description generation:
 
 ```
-You are an agricultural assistant.
-
-Describe this image of a {class_label} from the banana dataset.
-
-Based on the class/file name, this plant is classified as {healthy_status}.
-
-If diseased, clearly describe the visible symptoms.
-If healthy, describe the normal plant characteristics.
+You are an agricultural assistant. Describe this image
+of a {class label} from the {dataset name} dataset.
+Based on the class/file name, this plant is classified as
+{healthy status}. If diseased, clearly describe the visible symptoms. If healthy, describe the normal plant characteristics.
 ```
 
 ---
@@ -271,24 +259,19 @@ These sources provide information about:
 
 ```
 You are an AI assistant specialized in agricultural topics.
-
-Generate exactly 3 to 5 Q&A pairs.
-
-Each question must begin with "Q:"
-Each answer must begin with "A:"
-
-Rules:
-• Focus on visible plant symptoms
-• Do not speculate
-• Do not mention dataset names
-• Do not include scientific plant taxonomy
-
+Generate exactly 3 to 5 Q&A pairs. Each question must
+begin with “Q:” and each answer with “A:”. Do not include any text outside Q&A.
+Q&A should cover multi-turn and complex conversation.
+Instructions:
+• Focus on visible plant details.
+• No speculation.
+• No dataset references.
+• No scientific names.
 Context:
-Image Description: {description}
-Attributes: {attributes}
-External Knowledge: {external_knowledge}
+• Image Description: {description}
+• Attributes: {attributes}
+• External Knowledge: {external knowledge}
 ```
-
 ---
 
 ## Output
@@ -326,15 +309,17 @@ Unlike Stage-2, answers here are **extremely short and deterministic**.
 ## Prompt Template
 
 ```
+Prompt to generate the simple Q&A.
 You are a helpful agricultural tutor.
-
 Generate 3–5 short Q&A pairs.
-
 Rules:
-• Questions start with "Q:"
-• Answers start with "A:"
-• Answers must contain only one word
-• No explanations
+• Start each question with “Q:” and answer with “A:”.
+• Answers must be single words only.
+• No explanations.
+Context:
+• Image Description: {description}
+• Attributes: {attributes}
+• External Knowledge: {external knowledge}
 ```
 
 ---
@@ -382,48 +367,6 @@ generated from the **8270 original banana disease images**.
 # Next Step
 
 The generated dataset must be converted into **LLaVA conversational format** before training.
-
-Proceed to **Step 6: Convert Dataset to LLaVA Format**.
-
-
-## Run Instruction Generation
-
-Navigate to the BananaInstruct directory:
-
-```bash
-cd BananaInstruct
-```
-
-Extract the supporting files:
-
-```
-attribute.zip
-external_knowledge.zip
-```
-
-Open `data_generation.py` and set the paths:
-
-```python
-DATASET_DIR = Path("dataset")
-ATTRIBUTES_DIR = Path("other/attribute")
-EXTERNAL_DIR = Path("other/new_external")
-```
-
-Run the script:
-
-```bash
-python data_generation.py
-```
-
-Output:
-
-```
-banana_disease.jsonl
-```
-
-This file contains the synthesized **instruction tuning dataset**.
-
----
 
 # 6. Convert Dataset to LLaVA Format
 
@@ -487,10 +430,10 @@ pip install flash-attn --no-build-isolation
 
 # 8. Prepare Training Data
 
-Copy dataset and annotation file:
+Copy image dataset and annotation file:
 
 ```
-banana_images
+banana
 banana.json
 ```
 
@@ -514,7 +457,7 @@ Modify:
 
 ```
 --data_path ./playground/data/banana.json
---image_folder ./playground/data/banana_images
+--image_folder ./playground/data/
 ```
 
 ---
@@ -586,34 +529,49 @@ Evaluation uses **substring matching** between predicted text and ground truth l
 
 # Expected Results
 
-| Model         | Identification | Classification |
-| ------------- | -------------- | -------------- |
-| LLaVA-7B      | 67.40          | 21.20          |
-| Qwen-VL-8B    | 85.97          | 37.39          |
-| MiniCPM-V     | 92.27          | 40.40          |
-| Gemini 3 Pro  | 94.90          | 41.79          |
-| **BananaVLM** | **97.87**      | **93.54**      |
+After fine-tuning the model and evaluating on the **10% held-out test split**, the performance should be similar to the results reported in the paper.
+
+The table below compares **BananaVLM** with several recent **open-source and closed-source vision–language models** on banana disease diagnosis.
+
+Two tasks are evaluated:
+
+* **Identification** → Binary prediction (Healthy vs Diseased)
+* **Classification** → Fine-grained disease classification (8 classes)
+
+| Model                    | Identification (%) | Classification (%) |
+| ------------------------ | ------------------ | ------------------ |
+| **Open-source Models**   |                    |                    |
+| LLaVA-7B                 | 67.40              | 21.20              |
+| LLaVA-13B                | 68.95              | 19.57              |
+| LLaVA-34B                | 80.44              | 22.08              |
+| Qwen3-VL-8B              | 85.97              | 37.39              |
+| Qwen3-VL-32B             | 85.52              | 36.89              |
+| Qwen2.5-VL-72B           | 82.54              | 19.82              |
+| LLaMA3-LLaVA-Next-8B     | 56.80              | 22.71              |
+| Granite3.2-Vision        | 80.66              | 6.02               |
+| Gemma3-4B                | 89.72              | 40.28              |
+| Gemma3-12B               | 90.94              | 17.69              |
+| MiniCPM-V                | 92.27              | 40.40              |
+| **Closed-source Models** |                    |                    |
+| Gemini 2.5 Flash Lite    | 90.01              | 22.98              |
+| Gemini 2.5 Flash         | 91.22              | 40.87              |
+| Gemini 2.5 Pro           | 93.22              | 42.42              |
+| Gemini 3 Flash           | 93.90              | 40.08              |
+| Gemini 3 Pro             | 94.90              | 41.79              |
+| Gemini 3.1 Pro           | 92.90              | 42.28              |
+| **BananaVLM (Ours)**     | **97.87**          | **93.54**          |
+
+These results demonstrate that **BananaVLM significantly outperforms both open-source and closed-source multimodal models** on banana disease classification.
+
+While large general-purpose VLMs perform reasonably well on **disease identification**, they struggle with **fine-grained disease classification**. In contrast, BananaVLM achieves strong performance on both tasks due to **domain-specific multimodal instruction tuning**.
 
 ---
 
-# Citation
+✅ Done!
 
-If you use this repository, please cite the paper:
+References
+- [LLaVA Official Repository](https://github.com/haotian-liu/LLaVA)
+- [Ollama](https://ollama.com/)
+- [Multi-crop Disease Dataset](https://data.mendeley.com/datasets/6243z8r6t6/1)
 
-```
-@inproceedings{bananavlm2026,
-title={BananaVLM: Domain-Adapted Vision–Language Modeling for Banana Disease Diagnosis},
-author={Anonymous},
-booktitle={CVPR Workshops},
-year={2026}
-}
-```
 
----
-
-# References
-
-* LLaVA: https://github.com/haotian-liu/LLaVA
-* Multi-Crop Disease Dataset
-* AgroGPT
-* BananaVLM
