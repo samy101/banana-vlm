@@ -1,12 +1,45 @@
 # Banana-VLM: Experiment Reproduction
 
-This repository provides the code and instructions to reproduce the experiments for **Banana-VLM**.
+This repository provides the **complete pipeline to reproduce the BananaVLM experiments**, including dataset preparation, instruction data generation, dataset conversion, and model fine-tuning.
+
+BananaVLM is a **domain-adapted vision–language model for banana disease diagnosis**, built on **LLaVA-v1.5-7B** and trained using **parameter-efficient LoRA fine-tuning**.
 
 ---
 
-## 1. Clone the Repository
+# Project Pipeline
 
-First, clone this repository to your local machine:
+The complete reproduction pipeline consists of the following stages:
+
+1. Download banana disease dataset
+2. Generate **BananaInstruct** instruction dataset
+3. Convert dataset to **LLaVA training format**
+4. Fine-tune **LLaVA-v1.5-7B using LoRA**
+5. Evaluate the trained model
+
+---
+
+# Repository Structure
+
+```
+banana-vlm
+│
+├── BananaInstruct
+│   ├── attribute.zip
+│   ├── external_knowledge.zip
+│   ├── data_generation.py
+│   └── data_format_converter.py
+│
+├── dataset
+│   └── banana.zip
+│
+└── README.md
+```
+
+---
+
+# 1. Clone the Repository
+
+Clone this repository:
 
 ```bash
 git clone https://github.com/samy101/banana-vlm.git
@@ -15,9 +48,9 @@ cd banana-vlm
 
 ---
 
-## 2. Create a Conda Environment
+# 2. Create Environment
 
-Create a new conda environment with Python 3.10:
+Create a conda environment with Python 3.10.
 
 ```bash
 conda create -n bananavlm python=3.10.19
@@ -26,26 +59,30 @@ conda activate bananavlm
 
 ---
 
-## 3. Install Dependencies
+# 3. Install Dependencies
 
-Install the required Python packages using the provided `requirements.txt` file:
+Install required libraries.
 
 ```bash
 pip install -r requirements.txt
 ```
 
 ---
-## 4. Download Dataset
 
-The original dataset is available at:  
+# 4. Download Dataset
+
+The banana disease images are derived from the **Multi-Crop Disease Dataset**.
+
+Original dataset:
 https://data.mendeley.com/datasets/6243z8r6t6/1
 
-For this experiment, we provide a **preprocessed version of the dataset**:  
+For convenience, we provide a **preprocessed banana subset**:
+
 https://drive.google.com/file/d/1AT8SL4yjpOBOxyyQB3CK-dSCJcssnRjv/view?usp=sharing
 
-Download the dataset from the above link and place it in the project directory before running the scripts.
+Download and extract it inside the project directory.
 
-After extraction, the dataset directory should look like this:
+Expected structure:
 
 ```
 banana_images
@@ -59,111 +96,273 @@ banana_images
 └── yellow_and_black_sigatoka
 ```
 
-## 5. BananaInstruct Curation
+Dataset statistics:
 
-After downloading the dataset (image-only), the next stage is to **synthesize the Question–Answer instruction data**.
+| Disease                 | Images |
+| ----------------------- | ------ |
+| Bract Mosaic Virus      | 399    |
+| Cordana                 | 558    |
+| Moko                    | 445    |
+| Panama                  | 1117   |
+| Pestalotiopsis          | 573    |
+| Sigatoka                | 1368   |
+| Yellow & Black Sigatoka | 2791   |
+| Healthy                 | 1079   |
 
-1. Navigate to the `BananaInstruct` directory.
+Total images: **8270**
 
-2. Unzip the following folders:
-   - `attributes`
-   - `external_knowledge`
+---
 
-3. Open the `data_generation.py` file and set the below paths accordingly :
+# 5. BananaInstruct Dataset Generation
+
+The BananaInstruct dataset converts the image dataset into a **multimodal instruction dataset** using a three-stage pipeline.
+
+### Stage 1 — Image Description
+
+A multimodal model generates detailed descriptions of disease symptoms visible in the image.
+
+### Stage 2 — Complex Q&A
+
+A language model generates **multi-turn agricultural question–answer conversations** using:
+
+* image description
+* disease attributes
+* external agricultural knowledge
+
+### Stage 3 — Simple Q&A
+
+Short question–answer pairs are generated to reinforce **fine-grained disease classification**.
+
+---
+
+## Run Instruction Generation
+
+Navigate to the BananaInstruct directory:
+
+```bash
+cd BananaInstruct
+```
+
+Extract the supporting files:
 
 ```
+attribute.zip
+external_knowledge.zip
+```
+
+Open `data_generation.py` and set the paths:
+
+```python
 DATASET_DIR = Path("dataset")
 ATTRIBUTES_DIR = Path("other/attribute")
 EXTERNAL_DIR = Path("other/new_external")
 ```
 
-Make sure these paths correctly point to the locations of your dataset and supporting files.
-
-4. Then run the following command:
+Run the script:
 
 ```bash
 python data_generation.py
 ```
 
-This script will generate the **`banana_disease.jsonl`** instruction dataset, This file contains the question and answer pairs.
-
-## 6. Convert Data Format
-
-After generating the instruction dataset, it needs to be converted into the **LLaVA fine-tuning format**.
-
-1. Open the `data_format_convert.py` file and update the following paths:
+Output:
 
 ```
-INPUT_FILE = "banana_disease.jsonl"     # Generated dataset
-OUTPUT_FILE = "banana.json"
+banana_disease.jsonl
 ```
 
-2. Run the following command to convert the dataset:
-
-```bash
-python data_format_convert.py
-```
-
-This script will generate a **`banana.json`** file.  
-The format of this file is compatible with **LLaVA fine-tuning**.
-
-
-## Model Fine-tuning
-
-Please see the official documentation:  
-[LLaVA Official Repository](https://github.com/haotian-liu/LLaVA)
-
-**Important:** Only **Linux** is officially supported. For **macOS/Windows**, please follow the instructions provided in the LLaVA repository.
-
-To reproduce this experiment, download the **question–answer annotation file** and the **image dataset** from the `Dataset` directory.
+This file contains the synthesized **instruction tuning dataset**.
 
 ---
 
-## LLaVA Setup
+# 6. Convert Dataset to LLaVA Format
 
-Clone the LLaVA repository and install the required dependencies.
+The generated dataset must be converted into the **official LLaVA conversation format**.
+
+Open:
 
 ```
-# Clone the LLaVA repository
+data_format_converter.py
+```
+
+Modify:
+
+```python
+INPUT_FILE = "banana_disease.jsonl"
+OUTPUT_FILE = "banana.json"
+```
+
+Run:
+
+```bash
+python data_format_converter.py
+```
+
+Output:
+
+```
+banana.json
+```
+
+This file is compatible with **LLaVA training**.
+
+---
+
+# 7. LLaVA Setup
+
+Clone and install the LLaVA framework.
+
+```bash
 git clone https://github.com/haotian-liu/LLaVA.git
 cd LLaVA
+```
 
-# Create and activate environment
+Create environment:
+
+```bash
 conda create -n llava python=3.10 -y
 conda activate llava
+```
 
-# Install dependencies
+Install dependencies:
+
+```bash
 pip install --upgrade pip
 pip install -e .
 pip install -e ".[train]"
 pip install flash-attn --no-build-isolation
+```
 
-# (Optional) If upgrading:
-git pull
-pip install -e .
+---
 
-# If errors occur, try:
-# pip install flash-attn --no-build-isolation --no-cache-dir
-```
-Prepare the Dataset
-Copy the dataset folder and the banana.json annotation file into:  LLaVA/playground/data/
+# 8. Prepare Training Data
 
-Configure the Training Script
-Open the following file: scripts/v1_5/finetune_task_lora.sh, Modify the dataset paths as shown below:
+Copy dataset and annotation file:
+
 ```
---data_path ./playground/data/llava_v1_5_mix665k.json \   # Replace with path/to/banana.json
---image_folder ./playground/data/                         # Replace with path/to/image_dataset
+banana_images
+banana.json
 ```
-**Run Training**
-Start the fine-tuning process using the following command:
+
+into:
+
 ```
+LLaVA/playground/data/
+```
+
+---
+
+# 9. Configure Training Script
+
+Open:
+
+```
+scripts/v1_5/finetune_task_lora.sh
+```
+
+Modify:
+
+```
+--data_path ./playground/data/banana.json
+--image_folder ./playground/data/banana_images
+```
+
+---
+
+# 10. Training Configuration
+
+BananaVLM is trained using **LoRA parameter-efficient fine-tuning**.
+
+Training configuration:
+
+| Parameter             | Value             |
+| --------------------- | ----------------- |
+| Base Model            | LLaVA-v1.5-7B     |
+| Vision Encoder        | CLIP ViT-L/14-336 |
+| LoRA Rank             | 16                |
+| LoRA Alpha            | 32                |
+| LoRA Dropout          | 0.05              |
+| Epochs                | 5                 |
+| Learning Rate         | 2e-5              |
+| Batch Size            | 1                 |
+| Gradient Accumulation | 4                 |
+| Max Sequence Length   | 2048              |
+
+Hardware used in the paper:
+
+```
+1 × NVIDIA RTX A6000 (48GB VRAM)
+```
+
+---
+
+# 11. Run Training
+
+Start fine-tuning:
+
+```bash
 bash scripts/v1_5/finetune_task_lora.sh
 ```
 
-✅ Done!
+After training completes, LoRA weights will be saved in:
 
-References
-- [LLaVA Official Repository](https://github.com/haotian-liu/LLaVA)
-- [Ollama](https://ollama.com/)
-- [Multi-crop Disease Dataset](https://data.mendeley.com/datasets/6243z8r6t6/1)
+```
+checkpoints/
+```
 
+---
+
+# 12. Evaluation
+
+Evaluation is performed on **10% held-out test images**.
+
+Two tasks are evaluated:
+
+**Identification**
+
+```
+Healthy vs Diseased
+```
+
+**Classification**
+
+```
+8-class disease prediction
+```
+
+Evaluation uses **substring matching** between predicted text and ground truth labels.
+
+---
+
+# Expected Results
+
+| Model         | Identification | Classification |
+| ------------- | -------------- | -------------- |
+| LLaVA-7B      | 67.40          | 21.20          |
+| Qwen-VL-8B    | 85.97          | 37.39          |
+| MiniCPM-V     | 92.27          | 40.40          |
+| Gemini 3 Pro  | 94.90          | 41.79          |
+| **BananaVLM** | **97.87**      | **93.54**      |
+
+---
+
+# Citation
+
+If you use this repository, please cite the paper:
+
+```
+@inproceedings{bananavlm2026,
+title={BananaVLM: Domain-Adapted Vision–Language Modeling for Banana Disease Diagnosis},
+author={Anonymous},
+booktitle={CVPR Workshops},
+year={2026}
+}
+```
+
+---
+
+# References
+
+* LLaVA: https://github.com/haotian-liu/LLaVA
+* Multi-Crop Disease Dataset
+* AgroGPT
+* BananaVLM
