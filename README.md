@@ -121,25 +121,270 @@ Total images: **8270**
 
 # 5. BananaInstruct Dataset Generation
 
-The BananaInstruct dataset converts the image dataset into a **multimodal instruction dataset** using a three-stage pipeline.
+The **BananaInstruct dataset** converts the original banana disease image dataset into a **multimodal instruction tuning dataset** suitable for training vision–language models.
 
-### Stage 1 — Image Description
+This process transforms **image-only data into structured conversational supervision** using a **three-stage automated pipeline**.
 
-A multimodal model generates detailed descriptions of disease symptoms visible in the image.
+The pipeline enriches each image with:
 
-### Stage 2 — Complex Q&A
+* visual symptom descriptions
+* multi-turn reasoning conversations
+* short classification-oriented question–answer pairs
 
-A language model generates **multi-turn agricultural question–answer conversations** using:
+This enables the model to learn:
 
-* image description
-* disease attributes
-* external agricultural knowledge
-
-### Stage 3 — Simple Q&A
-
-Short question–answer pairs are generated to reinforce **fine-grained disease classification**.
+* disease recognition
+* symptom interpretation
+* contextual reasoning
+* agricultural recommendations
 
 ---
+
+## BananaInstruct Generation Pipeline
+
+![BananaInstruct Pipeline](images/pipeline.pdf)
+
+The pipeline consists of **three stages**, where each stage progressively adds richer supervision.
+
+---
+
+# Stage 1 — Image-Grounded Symptom Description
+
+**Model used:**
+`LLaVA-13B`
+
+In the first stage, each banana leaf image is processed by a **multimodal large language model (LLaVA-13B)**.
+
+The goal is to generate **detailed natural language descriptions of the visible symptoms** in the image.
+
+These descriptions create a semantic bridge between the **raw visual signal and agricultural terminology**.
+
+---
+
+## Inputs
+
+Each image is accompanied by metadata derived from the dataset:
+
+* disease class label
+* plant type
+* healthy/diseased status
+
+Example metadata:
+
+```
+Plant: Banana
+Diseased: Yes
+Disease: Yellow and Black Sigatoka
+```
+
+---
+
+## Prompt Template
+
+The following prompt is used for description generation:
+
+```
+You are an agricultural assistant.
+
+Describe this image of a {class_label} from the banana dataset.
+
+Based on the class/file name, this plant is classified as {healthy_status}.
+
+If diseased, clearly describe the visible symptoms.
+If healthy, describe the normal plant characteristics.
+```
+
+---
+
+## Output
+
+The model generates **symptom-focused descriptions**, such as:
+
+* lesion patterns
+* chlorosis (yellowing)
+* necrotic spots
+* streak formation
+* leaf deformation
+
+Example output:
+
+```
+The image shows a banana leaf affected by Yellow and Black Sigatoka.
+The leaf surface contains dark streaks and irregular black spots
+surrounded by yellow halos. These lesions indicate fungal infection
+that reduces the photosynthetic area of the plant.
+```
+
+These descriptions will later be used to generate **agronomic question–answer pairs**.
+
+---
+
+# Stage 2 — Complex Agricultural Q&A Generation
+
+**Model used:**
+`Mistral-7B`
+
+In this stage, we generate **multi-turn conversational supervision** that teaches the model **agricultural reasoning**.
+
+The LLM receives:
+
+* Stage-1 image description
+* disease attributes
+* curated external agricultural knowledge
+
+Using this information, the model generates **complex diagnostic conversations**.
+
+---
+
+## Inputs
+
+1️⃣ **Image description (Stage-1 output)**
+
+2️⃣ **Disease attributes**
+
+Example:
+
+```
+Plant: Banana
+Diseased: Yes
+Disease: Yellow and Black Sigatoka
+```
+
+3️⃣ **External knowledge**
+
+Collected from trusted agricultural sources including:
+
+* agricultural university publications
+* plant pathology reports
+* extension service documentation
+
+These sources provide information about:
+
+* disease causes
+* symptom progression
+* environmental conditions
+* treatment methods
+
+---
+
+## Prompt Template
+
+```
+You are an AI assistant specialized in agricultural topics.
+
+Generate exactly 3 to 5 Q&A pairs.
+
+Each question must begin with "Q:"
+Each answer must begin with "A:"
+
+Rules:
+• Focus on visible plant symptoms
+• Do not speculate
+• Do not mention dataset names
+• Do not include scientific plant taxonomy
+
+Context:
+Image Description: {description}
+Attributes: {attributes}
+External Knowledge: {external_knowledge}
+```
+
+---
+
+## Output
+
+Example generated conversation:
+
+```
+Q: What disease could be affecting the banana plant?
+A: The symptoms such as black streaks and yellow halos on the leaves suggest Yellow Sigatoka disease.
+
+Q: How does this disease impact banana plants?
+A: The disease reduces the photosynthetic area of the leaf, leading to reduced fruit yield.
+
+Q: How does this disease spread?
+A: It spreads through fungal spores carried by wind and rain splash.
+```
+
+These conversations help the model learn **diagnostic reasoning and agricultural knowledge integration**.
+
+---
+
+# Stage 3 — Short Q&A Label Grounding
+
+**Model used:**
+`Mistral-7B`
+
+The final stage generates **short classification-oriented questions and answers**.
+
+The goal is to strengthen the model’s ability to **distinguish between visually similar diseases**.
+
+Unlike Stage-2, answers here are **extremely short and deterministic**.
+
+---
+
+## Prompt Template
+
+```
+You are a helpful agricultural tutor.
+
+Generate 3–5 short Q&A pairs.
+
+Rules:
+• Questions start with "Q:"
+• Answers start with "A:"
+• Answers must contain only one word
+• No explanations
+```
+
+---
+
+## Output Example
+
+```
+Q: What crop is shown in the image?
+A: Banana
+
+Q: Is the plant healthy or diseased?
+A: Diseased
+
+Q: What disease is visible?
+A: Sigatoka
+```
+
+---
+
+# Final Dataset
+
+After completing the three stages, the generated supervision is stored in:
+
+```
+banana_disease.jsonl
+```
+
+This dataset contains:
+
+* image path
+* image description
+* complex conversations
+* simple classification Q&A
+
+The final dataset contains approximately:
+
+```
+~80,000 image–question–answer pairs
+```
+
+generated from the **8270 original banana disease images**.
+
+---
+
+# Next Step
+
+The generated dataset must be converted into **LLaVA conversational format** before training.
+
+Proceed to **Step 6: Convert Dataset to LLaVA Format**.
+
 
 ## Run Instruction Generation
 
