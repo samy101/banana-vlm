@@ -144,7 +144,7 @@ This enables the model to learn:
 
 ![BananaInstruct Pipeline](images/Slide1.jpg)
 
-The pipeline consists of **three stages**, where each stage progressively adds richer supervision.
+The pipeline consists of **three stages**.
 
 ---
 
