@@ -32,6 +32,9 @@ banana-vlm
 ├── dataset
 │   └── banana.zip
 │   └── readme.md
+|
+├── images
+|
 ├── .gitignore
 ├── LICENSE
 ├── requirements.txt
