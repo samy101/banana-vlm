@@ -142,7 +142,7 @@ This enables the model to learn:
 
 ## BananaInstruct Generation Pipeline
 
-![BananaInstruct Pipeline](images/pipeline.pdf)
+![BananaInstruct Pipeline](images/vertical_pipeline14.pdf)
 
 The pipeline consists of **three stages**, where each stage progressively adds richer supervision.
 
