@@ -4,6 +4,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from datetime import timedelta
+
 # =========================
 # PATHS
 # =========================
@@ -11,9 +13,9 @@ DATASET_DIR = Path("dataset")
 ATTRIBUTES_DIR = Path("other/attribute")
 EXTERNAL_DIR = Path("other/new_external")
 
-TEMP_DESCRIPTIONS_FILE = "banana_desc.jsonl"
-STAGE2_FILE = "banana_stage2.jsonl"
-FINAL_OUTPUT_FILE = "banana_disease.jsonl"
+TEMP_DESCRIPTIONS_FILE = "desc_new.jsonl"
+STAGE2_FILE = "banana_stage2_new.jsonl"
+FINAL_OUTPUT_FILE = "banana_disease_new.jsonl"
 
 OLLAMA_TIMEOUT = 300
 
@@ -82,66 +84,72 @@ def call_ollama(model: str, prompt: str, image_path: str = None):
 # =========================
 # STAGE 1 — IMAGE DESCRIPTIONS
 # =========================
-def generate_descriptions():
-
+def generate_descriptions(max_retries=3):
     processed = set()
+
     if Path(TEMP_DESCRIPTIONS_FILE).exists():
         with open(TEMP_DESCRIPTIONS_FILE, "r", encoding="utf-8") as f:
             for line in f:
                 processed.add(json.loads(line)["image_path"])
         print(f"🔄 Stage 1 resume: {len(processed)} images")
 
-    with open(TEMP_DESCRIPTIONS_FILE, "a", encoding="utf-8") as desc_out:
+    all_images = [
+        img for crop in DATASET_DIR.iterdir() if crop.is_dir()
+        for disease in crop.iterdir() if disease.is_dir()
+        for img in disease.glob("*.jpg")
+    ]
 
-        for dataset_dir in DATASET_DIR.iterdir():
-            if not dataset_dir.is_dir():
+    total = len(all_images)
+    print(f"📸 Found {total} images")
+
+    start = time.time()
+    done = len(processed)
+
+    with open(TEMP_DESCRIPTIONS_FILE, "a", encoding="utf-8") as out:
+        for img_path in all_images:
+            rel_path = img_path.relative_to(DATASET_DIR).as_posix()
+            if rel_path in processed:
                 continue
 
-            dataset_name = dataset_dir.name
+            crop = img_path.parents[1].name
+            disease = img_path.parent.name
 
-            for class_dir in dataset_dir.iterdir():
-                if not class_dir.is_dir():
-                    continue
+            attr_file = ATTRIBUTES_DIR / crop / f"{disease}.txt"
+            attributes = read_txt_file(attr_file)
 
-                class_label = class_dir.name
-                attr_path = ATTRIBUTES_DIR / dataset_name / f"{class_label}.txt"
-                attributes = read_txt_file(attr_path)
+            description = ""
+            for _ in range(max_retries):
+                prompt = (
+                    f"You are an agricultural assistant. "
+                    f"Describe visible symptoms in this image of a {crop} plant "
+                    f"affected by {disease}. Focus only on what is visible."
+                )
+                description = call_ollama("llava:13b", prompt, img_path)
+                if description:
+                    break
+                time.sleep(2)
 
-                # 🔹 Determine health status from class name
-                if "healthy" in class_label.lower():
-                    health_status = "healthy (not a disease)"
-                else:
-                    health_status = f"diseased (plant disease: {class_label})"
+            record = {
+                "image_path": rel_path,
+                "crop": crop,
+                "disease": disease,
+                "attributes": attributes,
+                "description": description if description else "[FAILED]"
+            }
 
-                for image_path in (p for p in class_dir.iterdir()
-                                   if p.suffix.lower() in [".jpg", ".jpeg"]):
+            out.write(json.dumps(record, ensure_ascii=False) + "\n")
+            out.flush()
 
-                    rel_path = image_path.relative_to(DATASET_DIR).as_posix()
-                    if rel_path in processed:
-                        continue
+            done += 1
+            elapsed = time.time() - start
+            avg = elapsed / max(1, done - len(processed))
+            eta = avg * (total - done)
 
-                    print(f"[Stage 1] {rel_path}")
-
-                    prompt = (
-                        f"You are an agricultural assistant. "
-                        f"Describe this image of a {class_label} from the {dataset_name} dataset. "
-                        f"Based on the class/file name, this plant is classified as {health_status}. "
-                        f"If diseased, clearly describe the visible symptoms. "
-                        f"If healthy, describe the normal plant characteristics."
-                    )
-
-                    description = call_ollama("llava:13b", prompt, image_path=image_path)
-
-                    desc_out.write(json.dumps({
-                        "image_path": rel_path,
-                        "dataset": dataset_name,
-                        "class": class_label,
-                        "attributes": attributes,
-                        "health_status": health_status,
-                        "description": description if description else "[FAILED]"
-                    }, ensure_ascii=False) + "\n")
-
-                    desc_out.flush()
+            print(
+                f"[Stage 1] {done}/{total} | "
+                f"Elapsed {timedelta(seconds=int(elapsed))} | "
+                f"ETA {timedelta(seconds=int(eta))}"
+            )
 
     print("✅ Stage 1 complete")
 
@@ -166,8 +174,8 @@ def generate_multiturn_qa():
             if data["image_path"] in processed:
                 continue
 
-            class_label = data["class"]
-            dataset_name = data["dataset"]
+            class_label = data["disease"]  
+            dataset_name = data["crop"]    
 
             ext_path = EXTERNAL_DIR / dataset_name / f"{class_label}.txt"
             external_knowledge = read_txt_file(ext_path)
@@ -188,6 +196,8 @@ Instructions:
 - No scientific names.
 
 Context:
+Crop: {data['crop']}
+Disease: {data['disease']}
 Image Description: {data["description"]}
 Attributes: {data["attributes"]}
 External Knowledge: {external_knowledge}
@@ -238,9 +248,8 @@ Rules:
 - No explanations.
 
 Context:
-Image Description: {data['description']}
-Attributes: {data['attributes']}
-External Knowledge: {data['external_knowledge']}
+Crop: {data['crop']}
+Disease: {data['disease']}
 """
 
             simple_qa = call_ollama("mistral", prompt)
