@@ -148,9 +148,13 @@ The banana disease images are derived from the **Multi-Crop Disease Dataset** (M
 - **Preprocessed banana subset:** https://drive.google.com/file/d/1AT8SL4yjpOBOxyyQB3CK-dSCJcssnRjv/view?usp=sharing
 - **Out-of-domain test set:** https://drive.google.com/file/d/1GouAfOa2071qS9x_VPSVr_RvLZuSXh_F/view?usp=sharing
 ### Dataset Overview
+<p align="center">
+  <img src="images/dataset_overview-1.png" width="900">
+</p>
 
-📄 [Open the full figure (PDF)](images/dataset_overview (1).pdf)
-
+<p align="center">
+<b>Figure 1. Sample images showing one representative per disease class, illustrating the visual diversity across the 8 categories and the diagnostic challenge posed by visually similar conditions.
+</p>
 Sample images showing one representative per disease class, illustrating the visual diversity across the 8 categories and the diagnostic challenge posed by visually similar conditions.
 
 Download and extract the banana subset inside the project directory. Expected folder structure:
