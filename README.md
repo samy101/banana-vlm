@@ -1,7 +1,6 @@
 # BananaVLM: Domain-Adapted Vision–Language Model for Banana Disease Diagnosis
 
-> **Master of Technology Thesis** — Artificial Intelligence
-> Sangam Kumar Jena · Robert Bosch Centre for Cyber-Physical Systems, Indian Institute of Science, Bangalore · May 2026
+
 
 ---
 
