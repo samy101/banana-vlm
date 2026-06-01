@@ -633,25 +633,8 @@ Weight-Decomposed Low-Rank Adaptation (DoRA) decomposes the pretrained weight ma
 
 Both methods were trained with identical hyperparameters (rank 64, alpha 16, 7 epochs, same dataset and hardware) for a rigorous comparison.
 
-### LoRA — Epoch-wise Performance
-
-> 📸 **`images/lora_epoch_banana.png`**
-
-![LoRA Epoch-wise Performance](images/lora_epoch_banana.png)
-
-| Epoch | ID Classification (%) | OOD Classification (%) | ID Identification (%) | OOD Identification (%) |
-|-------|-----------------------|------------------------|-----------------------|------------------------|
-| 3     | 63.61                 | ~63.61                 | 97.67                 | 99.73                  |
-| 5     | 91.31                 | 65.75                  | 97.23                 | 99.60                  |
-| 7     | **92.31**             | **83.28**              | 96.90                 | 98.38                  |
-
-LoRA shows steady, monotonic improvement in classification across all epochs. OOD classification makes a large gain in the final training phase, confirming the model is learning transferable disease-discriminative representations.
-
----
-
 ### DoRA — Epoch-wise Performance
 
-> 📸 **`images/dora_plot_bananavlm.png`**
 
 ![DoRA Epoch-wise Performance](images/dora_plot_bananavlm.png)
 
@@ -747,16 +730,6 @@ BananaVLM demonstrates that **targeted domain adaptation through automated instr
 
 ---
 
-## Images in This README
-
-All four images below are present in the `images/` folder of this repository and are referenced inline in the sections above.
-
-| Filename                   | Section Referenced                | Description                                                                                           |
-|----------------------------|-----------------------------------|-------------------------------------------------------------------------------------------------------|
-| `dataset_overview-1.png`   | Dataset                           | Grid of representative sample images — one per disease class — illustrating the 8-class visual diversity. |
-| `Slide1.jpg`               | BananaInstruct Pipeline           | Three-stage pipeline diagram: Stage 1 (LLaVA-13B image description) → Stage 2 (Mistral-7B multi-turn Q&A) → Stage 3 (Mistral-7B short label Q&A). |
-| `lora_epoch_banana.png`    | LoRA Training / LoRA vs DoRA      | Line chart of LoRA epoch-wise classification and identification accuracy across epochs 3, 5, 7 for both in-domain and OOD. |
-| `dora_plot_bananavlm.png`  | LoRA vs DoRA Analysis             | Line chart showing DoRA epoch-wise results — classification degrades from 34.50% → 19.45% while identification stays ≥96.90%. |
 
 ---
 
