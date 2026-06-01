@@ -149,7 +149,7 @@ The banana disease images are derived from the **Multi-Crop Disease Dataset** (M
 - **Out-of-domain test set:** https://drive.google.com/file/d/1GouAfOa2071qS9x_VPSVr_RvLZuSXh_F/view?usp=sharing
 ### Dataset Overview
 
-![Dataset Overview](images/dataset_overview(1).pdf)
+![Dataset Overview](images/dataset_overview (1).pdf)
 
 **Figure 1.** Sample images showing one representative per disease class, illustrating the visual diversity across the 8 categories and the diagnostic challenge posed by visually similar conditions.
 
