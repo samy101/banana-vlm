@@ -149,7 +149,7 @@ The banana disease images are derived from the **Multi-Crop Disease Dataset** (M
 - **Out-of-domain test set:** https://drive.google.com/file/d/1GouAfOa2071qS9x_VPSVr_RvLZuSXh_F/view?usp=sharing
 ### Dataset Overview
 <p align="center">
-  <img src="images/dataset_overview-1.png" width="900">
+  <img src="images/dataset_overview-1.png" width="500">
 </p>
 
 <p align="center">
@@ -223,7 +223,12 @@ The dataset exhibits moderate class imbalance — Yellow & Black Sigatoka is the
 
 The **BananaInstruct** pipeline transforms the raw image-only banana disease dataset into a rich multimodal instruction-tuning dataset without any manual annotation. Each image is enriched with symptom descriptions, multi-turn reasoning conversations, and short classification Q&A pairs across three automated stages. The same pipeline architecture was independently validated for paddy disease diagnosis in PaddyVLM (Kumar et al., 2026).
 
-> 📸 **`images/Slide1.jpg`** — Three-stage BananaInstruct pipeline diagram: Stage 1 (Image-Grounded Symptom Description via LLaVA-13B) → Stage 2 (Complex Agricultural Q&A via Mistral-7B) → Stage 3 (Short Q&A Label Grounding via Mistral-7B).
+<p align="center">
+  <img src="images/Slide1.jpg" width="500">
+</p>
+
+<p align="center">
+ Three-stage BananaInstruct pipeline diagram: Stage 1 (Image-Grounded Symptom Description via LLaVA-13B) → Stage 2 (Complex Agricultural Q&A via Mistral-7B) → Stage 3 (Short Q&A Label Grounding via Mistral-7B).
 
 ---
 
