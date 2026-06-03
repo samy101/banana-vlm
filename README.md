@@ -664,7 +664,7 @@ python eval/open_source_model_compare.py
 
 ### Epoch-wise Performance
 
-> 📸 **`images/lora_epoch_banana.png`**
+
 
 ![LoRA Epoch-wise Performance Analysis](images/lora_epoch_banana.png)
 
