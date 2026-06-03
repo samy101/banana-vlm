@@ -650,15 +650,15 @@ python eval/open_source_model_compare.py
 
 ### Evaluation Script Summary
 
-| Script | Adapter | Task | Inference Backend | Output |
+| Script | Adapter | Task | Inference Backend 
 |---|---|---|---|---|
-| `identification.py` | LoRA | Binary ID | `eval_model` | CSV (metrics) |
-| `classification.py` | LoRA | Multi-class | `eval_model` | CSV (metrics + report) |
-| `dora_identification.py` | DoRA | Binary ID | `load_pretrained_model` + PeftModel | CSV (metrics) |
-| `dora_classification.py` | DoRA | Multi-class | `load_pretrained_model` + PeftModel | CSV (metrics) |
-| `qualitative_eval.py` | LoRA | Open-ended QA | `eval_model` | CSV + DOCX |
-| `geval.py` | — | LLM-as-judge | Ollama API | CSV + TXT |
-| `open_source_model_compare.py` | None (zero-shot) | ID + Classification | Ollama API | CSV + TXT |
+| `identification.py` | LoRA | Binary ID | `eval_model` 
+| `classification.py` | LoRA | Multi-class | `eval_model`
+| `dora_identification.py` | DoRA | Binary ID | `load_pretrained_model` + PeftModel
+| `dora_classification.py` | DoRA | Multi-class | `load_pretrained_model` + PeftModel 
+| `qualitative_eval.py` | LoRA | Open-ended QA | `eval_model` 
+| `geval.py` | — | LLM-as-judge | Ollama API 
+| `open_source_model_compare.py` | None (zero-shot) | ID + Classification | Ollama API
 
 ---
 
