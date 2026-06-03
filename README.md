@@ -1,4 +1,4 @@
-cat > /mnt/user-data/outputs/README.md << 'ENDOFREADME'
+
 # BananaVLM: Domain-Adapted Vision–Language Model for Banana Disease Diagnosis
 
 
