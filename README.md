@@ -647,19 +647,17 @@ python eval/open_source_model_compare.py
 > **Note:** Requires Ollama running locally with the target models available. The dataset directory is set to `DATASET_DIR` (defaults to the in-domain split).
 
 ---
-
 ### Evaluation Script Summary
 
-| Script | Adapter | Task | Inference Backend 
-|---|---|---|---|---|
+| Script | Adapter | Task | Inference Backend |
+|---------|---------|------|-------------------|
 | `identification.py` | LoRA | Binary ID | `eval_model` |
-| `classification.py` | LoRA | Multi-class | `eval_model`|
-| `dora_identification.py` | DoRA | Binary ID | `load_pretrained_model` + PeftModel|
-| `dora_classification.py` | DoRA | Multi-class | `load_pretrained_model` + PeftModel| 
+| `classification.py` | LoRA | Multi-class | `eval_model` |
+| `dora_identification.py` | DoRA | Binary ID | `load_pretrained_model` + `PeftModel` |
+| `dora_classification.py` | DoRA | Multi-class | `load_pretrained_model` + `PeftModel` |
 | `qualitative_eval.py` | LoRA | Open-ended QA | `eval_model` |
-| `geval.py` | — | LLM-as-judge | Ollama API |
-| `open_source_model_compare.py` | None (zero-shot) | ID + Classification | Ollama API|
-
+| `geval.py` | — | LLM-as-Judge | Ollama API |
+| `open_source_model_compare.py` | None (Zero-Shot) | ID + Classification | Ollama API |
 ---
 
 ## Results — LoRA Training
