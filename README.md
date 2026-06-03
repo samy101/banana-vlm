@@ -898,8 +898,4 @@ BananaVLM demonstrates that **targeted domain adaptation through automated instr
 - Liu et al. (2024). DoRA: Weight-Decomposed Low-Rank Adaptation. *arXiv:2402.09353.*
 - Liu et al. (2023). G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment. *EMNLP.*
 - Rajbhandari et al. (2020). ZeRO: Memory Optimizations Toward Training Trillion Parameter Models. *SC20.*
-ENDOFREADME
-Output
 
-exit code 0
-Done
