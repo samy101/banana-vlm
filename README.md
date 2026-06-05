@@ -1,6 +1,4 @@
-
 # BananaVLM: Domain-Adapted Vision–Language Model for Banana Disease Diagnosis
-
 
 
 ---
@@ -17,7 +15,11 @@ BananaVLM achieves **92.31% in-domain classification accuracy** and **96.90% in-
 
 ## Table of Contents
 
+- [Background](#background)
 - [Motivation](#motivation)
+- [Problem Statement](#problem-statement)
+- [Limitations of Existing Approaches](#limitations-of-existing-approaches)
+- [Proposed Approach — BananaVLM](#proposed-approach--bananavlm)
 - [Contributions](#contributions)
 - [Related Work](#related-work)
 - [Repository Structure](#repository-structure)
@@ -37,18 +39,103 @@ BananaVLM achieves **92.31% in-domain classification accuracy** and **96.90% in-
 - [Human Expert Evaluation](#human-expert-evaluation)
 - [Conclusion](#conclusion)
 - [Limitations and Future Work](#limitations-and-future-work)
-- [Images in This README](#images-in-this-readme)
 - [References](#references)
+
+---
+
+## Background
+
+Agriculture underpins the food security and livelihoods of billions of people worldwide, yet it remains acutely vulnerable to crop diseases. The Food and Agriculture Organization (FAO) estimates that plant diseases, pests, and pathogens are responsible for **20–40% of global crop losses** every year — a staggering toll that disproportionately impacts smallholder farmers and developing economies with the fewest resources to respond.
+
+The challenge is not merely economic. As global population is projected to reach nearly 10 billion by 2050, sustaining sufficient agricultural output will require dramatically reducing these preventable losses. Yet the tools available to farmers in the field remain fundamentally unchanged: either wait for a trained agronomist to inspect the plant in person, or rely on experience and intuition. In large parts of sub-Saharan Africa, South Asia, and Southeast Asia — where banana is a critical staple and cash crop — there is roughly **one agricultural extension officer for every 1,000–3,000 farming households**. Timely expert diagnosis is simply not available at scale.
+
+The consequences of delayed or incorrect diagnosis cascade quickly. A fungal infection identified a week late can spread to an entire field. A viral disease misidentified as a nutrient deficiency receives the wrong treatment. A farmer who cannot name the disease cannot source the correct fungicide, cannot follow quarantine protocols, and cannot report an outbreak to regional authorities. Each missed diagnosis is a compounding failure — agronomic, economic, and systemic.
+
+> **Banana** is the world's most consumed fruit and a dietary staple for over 400 million people across Sub-Saharan Africa, South and Southeast Asia, and Latin America. It is threatened by at least eight major diseases — including Fusarium wilt (Panama disease), Black and Yellow Sigatoka, Moko (*Banana Xanthomonas wilt*), Cordana leaf spot, and Banana Bunchy Top Virus — many of which are visually similar in early stages and require expert differentiation to diagnose correctly.
+
+The global scale of this problem demands automated, accessible, and explainable diagnostic tools — ones that work in the field, on a mobile device, and without an agronomist standing next to the farmer.
 
 ---
 
 ## Motivation
 
-Banana is one of the most economically important food crops worldwide, serving as a staple for hundreds of millions of people across Sub-Saharan Africa, South and Southeast Asia, and Latin America. Fungal, bacterial, and viral diseases — including Panama disease (*Fusarium wilt*), Black and Yellow Sigatoka, and Moko (*Banana Xanthomonas wilt*) — can devastate harvests with little warning. Early and accurate diagnosis is critical for limiting spread and reducing crop loss.
+Automated plant disease diagnosis is not a new idea. Computer vision has been applied to this problem for over a decade, and CNN-based classifiers trained on curated datasets like PlantVillage have achieved impressive accuracy numbers in controlled settings. But controlled accuracy and field utility are not the same thing.
 
-Traditional diagnosis depends on on-site expert inspection: a slow, expensive, and geographically constrained process that is impractical for smallholder farming communities. Deep learning classifiers improve automation but only produce disease labels, offering no reasoning, symptom explanation, or actionable guidance. Vision–language models (VLMs) bridge this gap naturally — but general-purpose VLMs trained on internet-scale data lack the domain knowledge required to distinguish visually similar banana diseases reliably.
+Most deployed or published systems share a fundamental limitation: **they are pure classifiers**. Given an image, they output a label. They do not explain *why* they made that prediction, describe the visual symptoms they observed, discuss likely disease progression, or suggest a management strategy. A farmer who receives the output `"Panama Disease"` with no further context is not significantly better equipped than before — they still need an agronomist to translate that label into action.
 
-**BananaVLM** demonstrates that a lightweight 7B-parameter model, domain-adapted via an automated three-stage instruction-tuning pipeline, can surpass frontier proprietary models on this task without any manual annotation.
+This gap between classification accuracy and agronomic utility is the core motivation for this work. What farmers, extension officers, and crop diagnosticians actually need is not just a label — they need a *diagnostic response*: a description of what the model sees, a justification for the diagnosis, and practical guidance on what to do next.
+
+Vision–language models (VLMs) are uniquely positioned to bridge this gap. By combining a visual encoder with a large language model backbone, VLMs can generate free-form natural language responses grounded in image content — responses that can describe symptoms, explain reasoning, and recommend management actions in plain language. This is precisely the form of output that has real utility in an agricultural advisory context.
+
+However, the general-purpose VLMs available today — whether open-source models like LLaVA, Qwen-VL, and Gemma, or frontier closed-source systems like GPT-4o and Gemini — are trained on internet-scale data that contains almost no specialised agricultural pathology content. They can describe a plant in broad terms, but they cannot reliably identify fine-grained banana disease classes, distinguish visually similar conditions like Cordana from Pestalotiopsis, or produce the kind of confident, specific, agronomically grounded response that a real diagnostic tool requires. The domain gap is simply too large for zero-shot generalisation to close.
+
+**The motivation for BananaVLM is therefore twofold:** to bring the *format* of VLM responses (natural language, explanatory, actionable) to a domain where it is acutely needed, and to close the domain gap through targeted fine-tuning so that the model's outputs are accurate enough to be trusted.
+
+---
+
+## Problem Statement
+
+> **Can a compact, open-source vision–language model be domain-adapted to perform accurate, explainable banana disease diagnosis — surpassing both unimodal classifiers in utility and general-purpose VLMs in accuracy — using only automated instruction tuning without manual annotation?**
+
+More concretely, this work addresses the following requirements:
+
+**1. Fine-grained visual discrimination.** Banana disease diagnosis requires distinguishing between classes that are visually very similar — Sigatoka versus Yellow & Black Sigatoka, Cordana versus Pestalotiopsis, or early Panama wilt versus healthy tissue. The model must make these distinctions reliably, not just identify broad "diseased vs. healthy" categories.
+
+**2. Explainable, language-grounded output.** The diagnostic output must go beyond a class label. It must describe the visible symptoms in the image, ground the diagnosis in those observations, and communicate useful information about disease progression and management — in natural language that a non-expert can act on.
+
+**3. Out-of-domain generalisation.** A model that works only on images from the same distribution as its training data has limited practical value. The model must generalise to banana images captured under different lighting, at different growth stages, with different camera hardware, and from geographically distinct populations of the same disease.
+
+**4. Scalability without expert annotation.** Manual annotation of agricultural datasets is expensive and requires rare domain expertise. A practical pipeline must be able to generate high-quality instruction-tuning data at scale from image datasets alone, using automation rather than human labelling.
+
+**5. Efficiency.** The model must be trainable and deployable on accessible hardware — a single GPU rather than a multi-node cluster — to lower the barrier to replication and extension to new crops.
+
+---
+
+## Limitations of Existing Approaches
+
+### Unimodal Classifiers (CNNs, ViTs)
+
+The dominant paradigm for automated crop disease diagnosis has been supervised CNN or Vision Transformer classification on labelled image datasets. While these models can achieve high top-1 accuracy on held-out test sets, they have several structural limitations for real-world deployment:
+
+- **Label-only outputs.** A classifier outputs a disease label and a confidence score. It cannot describe symptoms, explain its reasoning, recommend treatment, or answer follow-up questions. The diagnostic utility is therefore fundamentally limited — the label is a starting point, not an answer.
+
+- **Closed vocabulary.** A classifier trained on a fixed set of classes cannot handle novel diseases, ambiguous presentations, or multi-label scenarios (e.g., a banana plant with both a fungal infection and insect pest damage). It will always force the image into one of its training classes, even when none fits.
+
+- **No grounding in visual evidence.** There is no mechanism for a standard classifier to communicate *which* visual features drove its prediction. Explainability methods like Grad-CAM produce heatmaps, but these are post-hoc approximations, not natural-language explanations that can be communicated to a farmer.
+
+- **Poor distribution shift robustness.** CNNs trained on curated datasets notoriously degrade under distribution shift — changes in lighting, camera angle, growth stage, or geographic region. Without explicit augmentation or domain randomisation, generalisation to truly out-of-distribution banana images is fragile.
+
+### General-Purpose Vision–Language Models (Zero-Shot)
+
+Recent large VLMs such as GPT-4o, Gemini, LLaVA-34B, Qwen2.5-VL-72B, and Gemma3 represent a significant step forward in multimodal understanding. They can describe images, answer questions, and generate natural language — but they consistently underperform on specialised banana disease tasks for the following reasons:
+
+- **Severe domain gap.** Internet-scale training data contains very little content on banana crop pathology at the level of granularity required for fine-grained classification. These models can identify "a sick-looking banana leaf" but rarely distinguish between Cordana and Pestalotiopsis, or Sigatoka and Yellow & Black Sigatoka.
+
+- **Inconsistent label grounding.** General-purpose VLMs frequently produce responses that describe symptoms accurately but assign the wrong disease name, or produce correct labels with incorrect symptom descriptions. The connection between visual evidence and label is not reliably grounded.
+
+- **No agronomic knowledge integration.** Standard VLMs do not have systematically integrated knowledge of banana disease progression, management protocols, fungicide recommendations, or environmental risk factors. Their management advice is generic and often inaccurate.
+
+- **Scale does not compensate for domain specificity.** Our experiments show that even the largest tested baseline — Qwen2.5-VL-72B — achieves only **8.95%** classification accuracy on the banana in-domain test set and **17.05%** out-of-domain. BananaVLM, a 10× smaller domain-adapted model, achieves **92.31%** and **83.28%** respectively. Parameter count is not a substitute for domain knowledge.
+
+| Approach | Disease Label | Symptom Description | Management Guidance | Out-of-Domain |
+|---|---|---|---|---|
+| CNN Classifier | Accurate | None | None | Fragile |
+| General-Purpose VLM (zero-shot) | Often wrong | Generic | Generic | Degraded |
+| **BananaVLM (ours)** | Accurate | Specific & grounded | Agronomically relevant | Robust |
+
+---
+
+## Proposed Approach — BananaVLM
+
+BananaVLM addresses all of the above limitations through three integrated design choices:
+
+**1. Vision–Language model foundation.** By building on LLaVA-v1.5-7B — which combines a CLIP ViT-L/14 vision encoder with a Vicuna-7B language model backbone — BananaVLM inherits strong visual understanding and fluent language generation. The model can describe what it sees on a banana leaf, not just classify it into a label bucket.
+
+**2. Automated domain-specific instruction tuning via BananaInstruct.** Rather than relying on manual annotation or zero-shot prompting, BananaVLM is trained on ~80,000 Q&A pairs generated automatically from 9,018 banana disease images through a three-stage pipeline — covering grounded symptom description (LLaVA-13B), multi-turn agronomic reasoning (Mistral-7B), and classification label grounding (Mistral-7B) — without any human labelling of training data.
+
+**3. Parameter-efficient LoRA fine-tuning.** Full fine-tuning of a 7B model is impractical on a single GPU. LoRA adaptation introduces fewer than 1% additional trainable parameters while achieving convergence. Both the LoRA weights on the language model and the MLP projection layer are trained, allowing the visual-to-language alignment to adapt alongside language generation.
+
+The result is a model that is simultaneously more *accurate* than any tested baseline (open-source or proprietary) on banana disease classification, and more *useful* in the sense that matters agronomically — providing grounded symptom descriptions and actionable management guidance that human experts prefer in 98.48% of 990 blind pairwise comparisons.
 
 ---
 
@@ -57,7 +144,7 @@ Traditional diagnosis depends on on-site expert inspection: a slow, expensive, a
 1. **BananaVLM** — A domain-adapted VLM for banana disease diagnosis built on LLaVA-v1.5-7B with LoRA fine-tuning, achieving state-of-the-art performance across 8 disease classes on both in-domain and out-of-domain benchmarks.
 2. **BananaInstruct pipeline** — A three-stage automated pipeline that converts raw banana disease images into ~80,000 multimodal instruction-tuning Q&A pairs using LLaVA-1.5-13B and Mistral-7B, with zero manual annotation.
 3. **Comprehensive quantitative evaluation** — Benchmarking against 13 open-source and 6 closed-source VLM baselines on both in-domain and out-of-domain test sets across identification and fine-grained classification tasks.
-4. **LoRA vs DoRA empirical analysis** — Rigorous comparison showing that LoRA substantially outperforms DoRA for agricultural disease classification, with DoRA in-domain classification *degrading* from 34.50% to 19.45% across training epochs while identification remains unaffected.
+4. **LoRA vs DoRA empirical analysis** — Rigorous comparison showing that LoRA substantially outperforms DoRA for banana disease classification, with DoRA in-domain classification *degrading* from 34.50% to 19.45% across training epochs while identification remains unaffected.
 5. **Qualitative evaluation** — G-Eval scoring by 9 independent LLM judges across four agronomic dimensions, corroborated by blind human expert evaluation across 990 pairwise comparisons.
 
 ---
@@ -75,26 +162,26 @@ BananaVLM extends and complements PaddyVLM by: (1) providing rigorous out-of-dom
 ```
 banana-vlm
 │
-├── BananaInstruct
+├── BananaInstruct/
 │   ├── attribute.zip              # Per-class disease attribute metadata
 │   ├── external_knowledge.zip     # Curated agricultural knowledge per disease
 │   ├── data_generation.py         # Three-stage instruction generation pipeline
 │   └── data_format_converter.py   # Converts JSONL to LLaVA training format
 │
-├── dataset
+├── dataset/
 │   ├── banana.zip                 # Preprocessed banana disease image subset
 │   └── readme.md
 │
-├── eval
-│   ├── identification.py          # LoRA binary identification eval (LoRA inference via eval_model)
-│   ├── classification.py          # LoRA multi-class classification eval (LoRA inference via eval_model)
-│   ├── dora_identification.py     # DoRA binary identification eval (DoRA inference via load_pretrained_model + PeftModel)
-│   ├── dora_classification.py     # DoRA multi-class classification eval (DoRA inference via load_pretrained_model + PeftModel)
-│   ├── qualitative_eval.py        # Side-by-side qualitative comparison of base vs. fine-tuned model outputs (Word report)
+├── eval/
+│   ├── identification.py          # LoRA binary identification eval (via eval_model)
+│   ├── classification.py          # LoRA multi-class classification eval (via eval_model)
+│   ├── dora_identification.py     # DoRA binary identification eval (via load_pretrained_model + PeftModel)
+│   ├── dora_classification.py     # DoRA multi-class classification eval (via load_pretrained_model + PeftModel)
+│   ├── qualitative_eval.py        # Side-by-side base vs. fine-tuned comparison (Word report)
 │   ├── geval.py                   # G-Eval LLM-as-judge scoring across 9 open-source judge models
 │   └── open_source_model_compare.py  # Zero-shot open-source VLM baseline benchmarking via Ollama
 │
-├── images
+├── images/
 │   ├── Slide1.jpg                 # Three-stage BananaInstruct pipeline diagram
 │   ├── dataset_overview-1.png     # Sample images per disease class
 │   ├── lora_epoch_banana.png      # LoRA epoch-wise performance chart
@@ -156,17 +243,16 @@ pip install -r requirements.txt
 The banana disease images are derived from the **Multi-Crop Disease Dataset** (Mendeley Data).
 
 - **Original dataset:** https://data.mendeley.com/datasets/6243z8r6t6/1
-- **Preprocessed banana subset:** https://drive.google.com/file/d/1AT8SL4yjpOBOxyyQB3CK-dSCJcssnRjv/view?usp=sharing
-- **Out-of-domain test set:** https://drive.google.com/file/d/1GouAfOa2071qS9x_VPSVr_RvLZuSXh_F/view?usp=sharing
+- **Preprocessed banana subset (training + in-domain test):** https://drive.google.com/file/d/1AT8SL4yjpOBOxyyQB3CK-dSCJcssnRjv/view?usp=sharing
+- **Out-of-domain test set (743 images, independent source):** https://drive.google.com/file/d/1GouAfOa2071qS9x_VPSVr_RvLZuSXh_F/view?usp=sharing
+
 ### Dataset Overview
-<p align="center">
-  <img src="images/dataset_overview-1.png" width="500">
-</p>
 
 <p align="center">
-<b>Figure 1. Sample images showing one representative per disease class, illustrating the visual diversity across the 8 categories and the diagnostic challenge posed by visually similar conditions.
+  <img src="images/dataset_overview-1.png" width="600"/>
 </p>
-Sample images showing one representative per disease class, illustrating the visual diversity across the 8 categories and the diagnostic challenge posed by visually similar conditions.
+
+<p align="center"><i>Figure 1. Sample images showing one representative per disease class, illustrating the visual diversity across the 8 categories and the diagnostic challenge posed by visually similar conditions.</i></p>
 
 Download and extract the banana subset inside the project directory. Expected folder structure:
 
@@ -235,11 +321,10 @@ The dataset exhibits moderate class imbalance — Yellow & Black Sigatoka is the
 The **BananaInstruct** pipeline transforms the raw image-only banana disease dataset into a rich multimodal instruction-tuning dataset without any manual annotation. Each image is enriched with symptom descriptions, multi-turn reasoning conversations, and short classification Q&A pairs across three automated stages. The same pipeline architecture was independently validated for paddy disease diagnosis in PaddyVLM (Kumar et al., 2026).
 
 <p align="center">
-  <img src="images/Slide1.jpg" width="500">
+  <img src="images/Slide1.jpg" width="600"/>
 </p>
 
-<p align="center">
- Three-stage BananaInstruct pipeline diagram: Stage 1 (Image-Grounded Symptom Description via LLaVA-13B) → Stage 2 (Complex Agricultural Q&A via Mistral-7B) → Stage 3 (Short Q&A Label Grounding via Mistral-7B).
+<p align="center"><i>Figure 2. Three-stage BananaInstruct pipeline: Stage 1 (Image-Grounded Symptom Description via LLaVA-13B) → Stage 2 (Complex Agricultural Q&A via Mistral-7B) → Stage 3 (Short Q&A Label Grounding via Mistral-7B).</i></p>
 
 ---
 
@@ -251,10 +336,10 @@ Each banana disease image is passed to a multimodal large language model to gene
 
 **Prompt Template:**
 
-```
-You are an agricultural assistant.
-Describe visible symptoms in this image of a {crop} plant
-affected by {disease}. Focus only on what is visible.
+```python
+f"You are an agricultural assistant. "
+f"Describe visible symptoms in this image of a {crop} plant "
+f"affected by {disease}. Focus only on what is visible."
 ```
 
 **Example Output:**
@@ -266,25 +351,18 @@ leaf appear necrotic and dried, indicating severe fungal damage that
 reduces the photosynthetic capacity of the plant.
 ```
 
-These descriptions serve as the semantic foundation for both Stage 2 and Stage 3 generation.
-
 ---
 
 ### Stage 2 — Complex Agricultural Q&A Generation
 
 **Model:** `Mistral-7B`
 
-Multi-turn conversational supervision is generated by combining the Stage 1 description with structured disease attributes, crop metadata, and curated external agricultural knowledge sourced from university extension publications, plant pathology reports, and technical agronomic documentation.
-
-Between 3 and 5 Q&A pairs are generated per image, covering:
-- Symptom interpretation and visual differential diagnosis
-- Disease progression mechanics and environmental triggers
-- Spread mechanisms and infection cycles
-- Integrated pest management strategies and treatment options
+Multi-turn conversational supervision is generated by combining the Stage 1 description with structured disease attributes, crop metadata, and curated external agricultural knowledge sourced from university extension publications, plant pathology reports, and technical agronomic documentation. Between 3 and 5 Q&A pairs are generated per image, covering symptom interpretation, disease progression, spread mechanisms, and management strategies.
 
 **Prompt Template:**
 
-```
+```python
+f"""
 You are an AI assistant specialized in agricultural topics.
 
 Generate exactly 3 to 5 Q&A pairs.
@@ -298,11 +376,12 @@ Instructions:
 - No scientific names.
 
 Context:
-Crop: {crop}
-Disease: {disease}
-Image Description: {description}
-Attributes: {attributes}
+Crop: {data['crop']}
+Disease: {data['disease']}
+Image Description: {data["description"]}
+Attributes: {data["attributes"]}
 External Knowledge: {external_knowledge}
+"""
 ```
 
 **Example Output:**
@@ -338,7 +417,8 @@ Short classification-oriented Q&A pairs are generated to strengthen the model's 
 
 **Prompt Template:**
 
-```
+```python
+"""
 You are a helpful agricultural tutor.
 
 Generate 3–5 short Q&A pairs.
@@ -349,8 +429,9 @@ Rules:
 - No explanations.
 
 Context:
-Crop: {crop}
-Disease: {disease}
+Crop: {data['crop']}
+Disease: {data['disease']}
+"""
 ```
 
 **Example Output:**
@@ -373,23 +454,21 @@ A: Leaf
 
 ### Final BananaInstruct Dataset
 
-After all three stages, each record is stored in JSONL format containing: image path, Stage 1 symptom description, Stage 2 multi-turn conversation, and Stage 3 short Q&A pairs. A random subset per disease class was reviewed by agricultural domain experts for factual and agronomic correctness. Generation was executed on an NVIDIA RTX 5090 GPU.
+Each record is stored in JSONL format containing: image path, Stage 1 symptom description, Stage 2 multi-turn conversation, and Stage 3 short Q&A pairs. A random subset per disease class was reviewed by agricultural domain experts for factual and agronomic correctness. Generation was executed on an NVIDIA RTX 5090 GPU.
 
 Output file: `banana_disease.jsonl`
 
-| Statistic           | Value         |
-|---------------------|---------------|
-| Source images       | 9,018         |
-| Q&A pairs (approx.) | ~80,000       |
+| Statistic           | Value           |
+|---------------------|-----------------|
+| Source images       | 9,018           |
+| Q&A pairs (approx.) | ~80,000         |
 | Generation hardware | NVIDIA RTX 5090 |
 
 ---
 
-## 6. Convert Dataset to LLaVA Format
+### Convert Dataset to LLaVA Format
 
-The generated JSONL must be converted to the official LLaVA conversation format before training.
-
-Open `data_format_converter.py` and set:
+Open `BananaInstruct/data_format_converter.py` and set:
 
 ```python
 INPUT_FILE  = "banana_disease.jsonl"
@@ -399,7 +478,7 @@ OUTPUT_FILE = "banana.json"
 Run:
 
 ```bash
-python data_format_converter.py
+python BananaInstruct/data_format_converter.py
 ```
 
 The output `banana.json` is directly compatible with LLaVA training scripts.
@@ -414,7 +493,7 @@ BananaVLM is built on **LLaVA-v1.5-7B**, combining three components:
 - **Projection Layer:** A two-layer MLP that maps visual tokens into the language model's embedding space, bridging the vision and language modalities.
 - **Language Model:** Vicuna-7B (LLaMA-2 based) — generates natural language responses conditioned on both visual tokens and the instruction prompt.
 
-During fine-tuning, LoRA adapters are applied to the attention layers of Vicuna-7B. The MLP projection head is also fine-tuned at the same learning rate to adapt the visual-to-language mapping to the agricultural domain. The CLIP vision encoder is kept frozen throughout training.
+During fine-tuning, LoRA adapters are applied to the attention layers of Vicuna-7B. The MLP projection head is also fine-tuned at the same learning rate to adapt the visual-to-language mapping to the banana disease domain. The CLIP vision encoder is kept frozen throughout training.
 
 ---
 
@@ -470,7 +549,7 @@ Open `scripts/v1_5/finetune_task_lora.sh` and update:
 
 ## Training Configuration
 
-BananaVLM uses LoRA fine-tuning with **DeepSpeed ZeRO-2** for memory-efficient single-GPU training.
+BananaVLM uses LoRA fine-tuning with **DeepSpeed ZeRO-2** for memory-efficient single-GPU training. LoRA weights are applied exclusively to the attention layers of Vicuna-7B; the MLP projection head is fine-tuned at the same learning rate to adapt the visual-to-language mapping to the agricultural domain.
 
 | Parameter             | Value                        |
 |-----------------------|------------------------------|
@@ -509,7 +588,7 @@ LoRA weights are saved under `checkpoints/` after each epoch and can be evaluate
 Evaluation is performed on two held-out test sets:
 
 - **In-Domain (ID):** 10% stratified split from the same distribution as training (797 images).
-- **Out-of-Domain (OOD):** An independent dataset from a separate source, not seen during training (743 images).
+- **Out-of-Domain (OOD):** An independent dataset from a separate source, not seen during training (743 images) — [Google Drive](https://drive.google.com/file/d/1GouAfOa2071qS9x_VPSVr_RvLZuSXh_F/view?usp=sharing).
 
 Two tasks are evaluated:
 
@@ -522,19 +601,25 @@ All evaluation uses **substring matching** between the model's predicted text an
 
 ## Evaluation Scripts
 
-All evaluation scripts are located in the `eval/` directory. Each script targets a specific combination of adapter type (LoRA or DoRA), task (identification or classification), and evaluation mode (quantitative or qualitative).
+All evaluation scripts are in the `eval/` directory. Before running any script, update `MODEL_PATH`, `MODEL_BASE`, and `DATASET_DIR` to match your local paths.
+
+| Script | Adapter | Task | Inference Backend |
+|--------|---------|------|-------------------|
+| `identification.py` | LoRA | Binary ID | `eval_model` |
+| `classification.py` | LoRA | Multi-class | `eval_model` |
+| `dora_identification.py` | DoRA | Binary ID | `load_pretrained_model` + `PeftModel` |
+| `dora_classification.py` | DoRA | Multi-class | `load_pretrained_model` + `PeftModel` |
+| `qualitative_eval.py` | LoRA | Open-ended QA | `eval_model` |
+| `geval.py` | — | LLM-as-Judge | Ollama API |
+| `open_source_model_compare.py` | None (Zero-Shot) | ID + Classification | Ollama API |
 
 ---
 
 ### `identification.py` — LoRA Binary Disease Identification
 
-Evaluates a **LoRA fine-tuned** BananaVLM checkpoint on the **binary identification task** (Healthy vs. Diseased). The model is queried with the fixed prompt `"Is this crop diseased or not? Answer only yes or no."` and the free-text response is mapped to `disease` (if "yes" appears) or `healthy` (if "no" appears).
+Evaluates a **LoRA fine-tuned** BananaVLM checkpoint on the **binary identification task** (Healthy vs. Diseased). The model is queried with `"Is this crop diseased or not? Answer only yes or no."` and the response is mapped to `disease` (yes) or `healthy` (no).
 
-Inference runs through LLaVA's `eval_model` function, which loads LoRA weights in the standard merged manner. The model is reloaded per image via `eval_model`, making it straightforward but slower than batch inference. stdout is redirected to capture the model's text output, and the last non-empty line is taken as the prediction.
-
-**Metrics computed:** accuracy, precision, recall, F1, TP/TN/FP/FN, average latency (sec/image), throughput (images/sec), peak GPU memory (MB).
-
-Results are checkpointed to CSV every 5 images and a final timestamped report is written to `./binary_crop_reports/`.
+Inference runs through LLaVA's `eval_model` with stdout redirected to capture the prediction. **Metrics computed:** accuracy, precision, recall, F1, TP/TN/FP/FN, average latency (sec/image), throughput (images/sec), peak GPU memory (MB). Results are checkpointed every 5 images and a final timestamped CSV is written to `./binary_crop_reports/`.
 
 ```bash
 python eval/identification.py
@@ -544,13 +629,9 @@ python eval/identification.py
 
 ### `classification.py` — LoRA Multi-Class Disease Classification
 
-Evaluates a **LoRA fine-tuned** BananaVLM checkpoint on **fine-grained multi-class classification**. The prompt is dynamically constructed from the disease folder names present in the dataset directory: `"Choose the correct disease from: [class1, class2, ...]. Return ONLY one label from the list."` This ensures the model always receives the valid label set for the crop being evaluated.
+Evaluates a **LoRA fine-tuned** BananaVLM checkpoint on **fine-grained multi-class classification**. The prompt is dynamically constructed from the disease folder names: `"Choose the correct disease from: [class1, class2, ...]. Return ONLY one label from the list."` Prediction matching uses three-criterion fuzzy matching: exact substring, Jaccard token overlap (≥0.5), and SequenceMatcher similarity (≥0.6).
 
-Inference uses LLaVA's `eval_model`, with stdout capture to retrieve the predicted label. Prediction matching uses substring overlap — the model's raw free-text output is compared against ground truth via exact substring, Jaccard token overlap (threshold 0.5), and SequenceMatcher similarity (threshold 0.6), accepting a match if any criterion is met.
-
-**Metrics computed:** sklearn `classification_report` (per-class precision, recall, F1), confusion matrix, macro AUC-ROC, average latency, throughput, peak GPU memory.
-
-Results are checkpointed every 5 images and a final CSV report is saved to `./crop_reports/`.
+**Metrics computed:** sklearn `classification_report` (per-class precision, recall, F1), confusion matrix, macro AUC-ROC, average latency, throughput, peak GPU memory. Results are checkpointed every 5 images and saved to `./crop_reports/`.
 
 ```bash
 python eval/classification.py
@@ -560,11 +641,7 @@ python eval/classification.py
 
 ### `dora_identification.py` — DoRA Binary Disease Identification
 
-Evaluates a **DoRA fine-tuned** checkpoint on the **binary identification task**. Unlike the LoRA scripts which use `eval_model`, DoRA requires a custom loading sequence: the base model is first loaded via `load_pretrained_model`, then `non_lora_trainables.bin` is applied via `load_state_dict`, and finally `PeftModel.from_pretrained` is called to attach the DoRA adapter. The model is cast to `float16` and set to eval mode.
-
-Because DoRA loads the model in full on first call and inference is run per-image (no batching), this script is memory-intensive (~14.8 GB VRAM at fp16). The model is **reloaded from scratch for every image** in the current implementation — matching the pattern used during the paper's DoRA ablation runs.
-
-The same prompt, output parsing logic, and metrics as `identification.py` apply. Results are saved to `./binary_crop_reports/`.
+Evaluates a **DoRA fine-tuned** checkpoint on the **binary identification task**. DoRA requires a custom loading sequence: the base model is loaded via `load_pretrained_model`, then `non_lora_trainables.bin` is applied via `load_state_dict`, and `PeftModel.from_pretrained` attaches the DoRA adapter. The model is cast to `float16` and set to eval mode. The model is **reloaded from scratch for every image** — matching the pattern used during the DoRA ablation runs (~14.8 GB VRAM at fp16). Results are saved to `./binary_crop_reports/`.
 
 ```bash
 python eval/dora_identification.py
@@ -574,13 +651,7 @@ python eval/dora_identification.py
 
 ### `dora_classification.py` — DoRA Multi-Class Disease Classification
 
-Evaluates a **DoRA fine-tuned** checkpoint on **fine-grained multi-class classification**. Uses the same DoRA loading sequence as `dora_identification.py` (`load_pretrained_model` → `non_lora_trainables.bin` → `PeftModel`), but the primary version of this script loads the model **once per crop** (stored as `tokenizer, model, image_processor`) and reuses it across all images in that crop's folder — making inference significantly faster than reloading per image.
-
-The classification prompt asks the model to identify the disease from a fixed label `"Identify the disease present in this crop image. Respond with only the disease name."`, with matching via the same multi-criterion fuzzy match used in `classification.py`.
-
-**Metrics computed:** overall accuracy, average latency, throughput, average GPU delta per inference.
-
-Results are checkpointed every 5 images and saved to `./crop_reports/`.
+Evaluates a **DoRA fine-tuned** checkpoint on **fine-grained multi-class classification**. Uses the same DoRA loading sequence as `dora_identification.py`, but the model is loaded **once per crop** and reused across all images in that folder — making inference significantly faster. The classification prompt is `"Identify the disease present in this crop image. Respond with only the disease name."` with the same multi-criterion fuzzy match as `classification.py`. Results are saved to `./crop_reports/`.
 
 ```bash
 python eval/dora_classification.py
@@ -590,13 +661,11 @@ python eval/dora_classification.py
 
 ### `qualitative_eval.py` — Side-by-Side Qualitative Comparison (Word Report)
 
-Generates a **side-by-side qualitative comparison** between the base LLaVA-v1.5-7B model and the LoRA fine-tuned BananaVLM on open-ended disease description. The prompt used is `"see the image and tell me what type of disease, visible symptoms and possible solution?"`, eliciting detailed natural language responses from both models.
+Generates a **side-by-side qualitative comparison** between the base LLaVA-v1.5-7B model and BananaVLM on open-ended disease description. Prompt: `"see the image and tell me what type of disease, visible symptoms and possible solution?"`. Samples a balanced 200 images across all disease classes (`random.seed(42)`). Both models are queried sequentially via `eval_model`.
 
-The script samples a balanced set of 200 images across all disease classes (configurable via `TOTAL_SAMPLES`) using `random.seed(42)` for reproducibility, with `per_class = total_samples // num_classes` images drawn from each folder. Both models are queried sequentially for each image via `eval_model`. GPU memory and utilisation are tracked before and after each inference using `nvidia-smi`.
-
-Output is saved in two formats:
-- `banana_eval_results.csv` — raw outputs from both models per image with ground truth label
-- `banana_report.docx` — a formatted Word document embedding the input image alongside both model responses, suitable for human expert review
+**Output files:**
+- `banana_eval_results.csv` — raw outputs from both models per image
+- `banana_report.docx` — Word document embedding input images alongside both responses, used directly for human expert blind evaluation
 
 ```bash
 python eval/qualitative_eval.py
@@ -606,69 +675,41 @@ python eval/qualitative_eval.py
 
 ### `geval.py` — G-Eval LLM-as-Judge Scoring
 
-Implements the **G-Eval evaluation protocol** to score BananaVLM and the base model outputs across four agronomic dimensions using 9 independent open-source LLM judges running locally via [Ollama](https://ollama.com/). The judges evaluated are: `qwen2.5:7b`, `qwen2.5:14b`, `qwen2.5:32b`, `qwen2.5:72b`, `mixtral:latest`, `mistral:latest`, `mistral-small:latest`, `llama3.1:latest`, and `gemma3:12b`.
+Implements the **G-Eval evaluation protocol** using 9 open-source LLM judges via [Ollama](https://ollama.com/): `qwen2.5:7b`, `qwen2.5:14b`, `qwen2.5:32b`, `qwen2.5:72b`, `mixtral:latest`, `mistral:latest`, `mistral-small:latest`, `llama3.1:latest`, `gemma3:12b`.
 
-Each judge is given: the ground truth class label, structured disease attributes loaded from per-class `.txt` files in `gt_groundnut/`, and both model outputs from the qualitative eval CSV. It scores each model on a 0–5 Likert scale across four dimensions — disease identification, classification accuracy, visible symptoms, and management strategy — and declares an overall winner (`A` for base model, `B` for BananaVLM).
-
-The judge prompt requests **strict JSON output only**; responses are parsed with `json.loads` after extracting the outermost `{}` block. Up to 3 retries are attempted per sample on parse failure. Results are checkpointed every 5 samples per judge model and a final aggregated CSV and human-readable summary `.txt` file are written.
+Each judge scores both models 0–5 across four dimensions — disease identification, classification accuracy, visible symptoms, management strategy — and declares an overall winner. Responses are parsed as strict JSON with up to 3 retries on parse failure. Results are checkpointed every 5 samples per judge.
 
 **Output files:**
-- `multi_llm_comparison_groundnut.csv` — per-judge averaged scores across all four dimensions plus win rate
+- `multi_llm_comparison_groundnut.csv` — per-judge averaged scores and win rates
 - `final_llm_results_groundnut.txt` — formatted summary table
+
+> **Note:** Requires Ollama running locally with all 9 judge models pulled.
 
 ```bash
 python eval/geval.py
 ```
 
-> **Note:** Requires Ollama running locally with all 9 judge models pulled. Run `ollama pull <model_name>` for each model before executing.
-
 ---
 
 ### `open_source_model_compare.py` — Zero-Shot Open-Source VLM Baseline Benchmarking
 
-Benchmarks **zero-shot open-source VLMs** on both the identification and classification tasks to establish baseline comparisons against BananaVLM. Models are queried via the Ollama API using base64-encoded images, with no fine-tuning or domain adaptation applied.
+Benchmarks **zero-shot open-source VLMs** via the Ollama API using base64-encoded images. Two task modes: `"id"` (identification, yes/no prompt) and `"cls"` (classification, disease name prompt) with the same matching logic as the primary evaluation scripts. Results per model and task are saved to `results/<model_name>_<task>_results.csv` and accuracy appended to `accuracy.txt`.
 
-Two task modes are supported, selected via the `tasks` list:
-- **`"id"` (identification):** prompt `"Tell whether the plant shown is healthy or not. Answer strictly yes if the plant is diseased, and no if it is healthy."` — matched via the same `get_gt` / `get_pred` binary logic as `identification.py`.
-- **`"cls"` (classification):** prompt `"Identify the disease present in this crop image. Respond with only the disease name."` — matched via the multi-criterion fuzzy match (`check_match`) used in `classification.py`.
-
-Results per model and task are saved to `results/<model_name>_<task>_results.csv`, and overall accuracy for each run is appended to `accuracy.txt`.
-
-To add or swap models, update the `models` list:
-
-```python
-models = ["mapler/llama3-llava-next-8b"]  # Add any Ollama-compatible VLM
-```
+> **Note:** Requires Ollama running locally with target models available.
 
 ```bash
 python eval/open_source_model_compare.py
 ```
 
-> **Note:** Requires Ollama running locally with the target models available. The dataset directory is set to `DATASET_DIR` (defaults to the in-domain split).
-
----
-### Evaluation Script Summary
-
-| Script | Adapter | Task | Inference Backend |
-|---------|---------|------|-------------------|
-| `identification.py` | LoRA | Binary ID | `eval_model` |
-| `classification.py` | LoRA | Multi-class | `eval_model` |
-| `dora_identification.py` | DoRA | Binary ID | `load_pretrained_model` + `PeftModel` |
-| `dora_classification.py` | DoRA | Multi-class | `load_pretrained_model` + `PeftModel` |
-| `qualitative_eval.py` | LoRA | Open-ended QA | `eval_model` |
-| `geval.py` | — | LLM-as-Judge | Ollama API |
-| `open_source_model_compare.py` | None (Zero-Shot) | ID + Classification | Ollama API |
 ---
 
 ## Results — LoRA Training
 
 ### Epoch-wise Performance
 
-
-
-![LoRA Epoch-wise Performance Analysis](images/lora_epoch_banana.png)
-
-*The chart shows four trajectories across epochs 3, 5, and 7. In-domain classification (blue solid) rises steeply from 63.61% → 91.31% → 92.31%, confirming continued fine-grained learning. OOD classification (orange dashed) shows a strong late improvement: 63.61% → 65.75% → 83.28%, annotated in the chart as "Strong Improvement in OOD Classification Accuracy". Both identification lines (green solid and red dashed) remain consistently high throughout (≥96.90%), indicating binary disease detection converges well before multi-class classification.*
+<p align="center">
+  <img src="images/lora_epoch_banana.png" width="700"/>
+</p>
 
 | Epoch | ID Classification (%) | OOD Classification (%) | ID Identification (%) | OOD Identification (%) |
 |-------|-----------------------|------------------------|-----------------------|------------------------|
@@ -676,10 +717,7 @@ python eval/open_source_model_compare.py
 | 5     | 91.31                 | 65.75                  | 97.23                 | 99.60                  |
 | **7** | **92.31**             | **83.28**              | **96.90**             | **98.38**              |
 
-**Key observations:**
-- Classification improves substantially with more epochs; Epoch 7 is optimal.
-- OOD classification shows a particularly large jump between Epoch 5 and 7 (+17.5 pp), consistent with the model consolidating disease-discriminative features that transfer across domains.
-- Identification accuracy is already near-ceiling by Epoch 3, confirming binary detection is a simpler task that domain fine-tuning resolves early.
+Classification accuracy improves substantially with more training epochs. OOD classification shows a particularly large jump between Epoch 5 and 7 (+17.5 pp), consistent with the model consolidating disease-discriminative features that transfer across domains. Identification accuracy is already near-ceiling by Epoch 3, confirming binary detection is a simpler task that fine-tuning resolves early.
 
 ---
 
@@ -699,7 +737,7 @@ python eval/open_source_model_compare.py
 | Yellow & Black Sigatoka | 0.95      | 0.99   | 0.97     | 280     |
 | **Overall Accuracy**    |           |        |          | **92.31%** |
 
-Six of eight classes achieve F1 ≥ 0.93. The lowest-performing class is **Bunchy Top Insect Pest** (F1: 0.59, Recall: 0.44). This is attributable to two compounding factors: relatively limited training representation, and the visual heterogeneity of insect damage patterns — which can resemble early-stage healthy tissue or mild nutrient stress rather than a discrete disease signature.
+Six of eight classes achieve F1 ≥ 0.93. The lowest-performing class is **Bunchy Top Insect Pest** (F1: 0.59, Recall: 0.44), attributable to limited training representation and the visual heterogeneity of insect damage patterns — which can resemble early-stage healthy tissue or mild nutrient stress.
 
 #### Identification Report (In-Domain)
 
@@ -710,7 +748,7 @@ Six of eight classes achieve F1 ≥ 0.93. The lowest-performing class is **Bunch
 | Recall    | **1.0000** |
 | F1-Score  | 0.9827     |
 
-The model achieves **perfect recall (1.0000)** on the in-domain identification task — every diseased plant in the test set is correctly flagged as diseased, with zero false negatives. This is the most safety-critical property for a field deployment system, where missing a disease (false negative) is far more costly than a spurious alert.
+The model achieves **perfect recall (1.0000)** — every diseased plant in the test set is correctly flagged as diseased, with zero false negatives. This is the most safety-critical property for a field deployment system.
 
 ---
 
@@ -718,18 +756,18 @@ The model achieves **perfect recall (1.0000)** on the in-domain identification t
 
 #### Per-Class Classification Report
 
-| Class                        | Precision | Recall | F1-Score | Support |
-|------------------------------|-----------|--------|----------|---------|
-| Cordana                      | 0.9933    | 0.9198 | 0.9551   | 162     |
-| Pestalotiopsis               | 0.9568    | 0.7688 | 0.8526   | 173     |
-| Moko                         | 0.9483    | 1.0000 | 0.9735   | 55      |
-| Panama                       | 0.7400    | 0.9024 | 0.8132   | 41      |
-| Bract Mosaic Virus           | 0.6712    | 0.9800 | 0.7967   | 50      |
-| Yellow & Black Sigatoka      | 0.5732    | 1.0000 | 0.7287   | 90      |
-| Insect Pest                  | 1.0000    | 0.2532 | 0.4040   | 79      |
-| **Overall Accuracy**         |           |        |          | **83.28%** |
+| Class                   | Precision | Recall | F1-Score | Support |
+|-------------------------|-----------|--------|----------|---------|
+| Cordana                 | 0.9933    | 0.9198 | 0.9551   | 162     |
+| Pestalotiopsis          | 0.9568    | 0.7688 | 0.8526   | 173     |
+| Moko                    | 0.9483    | 1.0000 | 0.9735   | 55      |
+| Panama                  | 0.7400    | 0.9024 | 0.8132   | 41      |
+| Bract Mosaic Virus      | 0.6712    | 0.9800 | 0.7967   | 50      |
+| Yellow & Black Sigatoka | 0.5732    | 1.0000 | 0.7287   | 90      |
+| Insect Pest             | 1.0000    | 0.2532 | 0.4040   | 79      |
+| **Overall Accuracy**    |           |        |          | **83.28%** |
 
-Cordana and Moko show strong out-of-domain generalisation (F1: 0.955 and 0.974). The most challenging OOD class is **Insect Pest** (F1: 0.404, Recall: 0.253) — when the model predicts Insect Pest it is always correct (Precision: 1.000), but it misses the majority of instances, reflecting that insect damage patterns vary considerably across the training and evaluation sources.
+Cordana and Moko show strong out-of-domain generalisation (F1: 0.955 and 0.974). The most challenging OOD class is **Insect Pest** (F1: 0.404, Recall: 0.253) — when the model predicts Insect Pest it is always correct (Precision: 1.000), but it misses most instances, reflecting that insect damage patterns vary considerably across training and evaluation sources.
 
 #### Identification Report (Out-of-Domain)
 
@@ -739,8 +777,6 @@ Cordana and Moko show strong out-of-domain generalisation (F1: 0.955 and 0.974).
 | Precision | 0.9864     |
 | Recall    | 0.9954     |
 | F1-Score  | 0.9909     |
-
-Identification generalises exceptionally well to the OOD test set, demonstrating that the binary healthy-vs-diseased distinction learned during fine-tuning is robust to domain shift.
 
 ---
 
@@ -755,7 +791,7 @@ Identification generalises exceptionally well to the OOD test set, demonstrating
 | Qwen3-VL-8B            | 85.97                | 12.04                 | 99.24                  | 21.46                  |
 | Qwen3-VL-32B           | 85.52                | 9.72                  | 99.70                  | 18.57                  |
 | Qwen2.5-VL-72B         | 82.54                | 8.95                  | 98.63                  | 17.05                  |
-| LLaMA3-LLaVA-Next-8B  | 56.80                | 11.16                 | 14.61                  | 10.96                  |
+| LLaMA3-LLaVA-Next-8B   | 56.80                | 11.16                 | 14.61                  | 10.96                  |
 | Granite3.2-Vision      | 80.66                | 0.11                  | 2.44                   | 31.81                  |
 | Gemma3-4B              | 89.72                | 12.49                 | 100.00                 | 14.92                  |
 | Gemma3-12B             | 90.94                | 4.86                  | 99.70                  | 15.22                  |
@@ -774,20 +810,19 @@ Identification generalises exceptionally well to the OOD test set, demonstrating
 | Gemini 3.1 Flash Lite  | 92.90                | 42.28                 | 98.10                  | 13.85                  |
 | **BananaVLM (Ours)**   | **96.90**            | **92.31**             | **98.38**              | **83.28**              |
 
-**Key insight:** Every general-purpose VLM — regardless of model size or whether it is open-source or a frontier proprietary system — fails at fine-grained banana disease *classification*. The best closed-source baseline (Gemini 2.5 Pro) reaches only 42.42% in-domain classification. BananaVLM surpasses it by **+49.9 percentage points** in-domain and **+63.2 pp** out-of-domain. Scaling alone does not close this gap: Qwen2.5-VL-72B (72 billion parameters, zero-shot) achieves only 8.95% in-domain classification. Domain-specific instruction tuning is the decisive factor.
+Every general-purpose VLM — regardless of model size or whether open-source or proprietary — fails at fine-grained banana disease classification. The best closed-source baseline (Gemini 2.5 Pro) reaches only 42.42% in-domain classification. BananaVLM surpasses it by **+49.9 percentage points** in-domain and **+63.2 pp** out-of-domain. Qwen2.5-VL-72B (72B parameters, zero-shot) achieves only 8.95% in-domain. Domain-specific instruction tuning is the decisive factor; raw model scale does not compensate.
 
 ---
 
 ## LoRA vs DoRA Analysis
 
-Weight-Decomposed Low-Rank Adaptation (DoRA) decomposes the pretrained weight matrix into a magnitude component and a direction component, updating direction via LoRA while treating magnitude as a separately trainable scalar. In theory, this more closely mimics full fine-tuning behaviour. In practice, the results tell a different story for multi-class agricultural disease classification.
+Weight-Decomposed Low-Rank Adaptation (DoRA) decomposes the pretrained weight matrix into a magnitude component and a direction component, updating direction via LoRA while treating magnitude as a separately trainable scalar. Both methods were trained with identical hyperparameters (rank 64, alpha 16, 7 epochs) for a rigorous comparison.
 
-Both methods were trained with identical hyperparameters (rank 64, alpha 16, 7 epochs, same dataset and hardware) for a rigorous comparison.
+<p align="center">
+  <img src="images/dora_plot_bananavlm.png" width="700"/>
+</p>
 
 ### DoRA — Epoch-wise Performance
-
-
-![DoRA Epoch-wise Performance](images/dora_plot_bananavlm.png)
 
 | Epoch | ID Classification (%) | OOD Classification (%) | ID Identification (%) | OOD Identification (%) |
 |-------|-----------------------|------------------------|-----------------------|------------------------|
@@ -795,9 +830,7 @@ Both methods were trained with identical hyperparameters (rank 64, alpha 16, 7 e
 | 5     | 29.23                 | 8.98                   | 97.23                 | 99.59                  |
 | 7     | **19.45**             | **8.83**               | 96.90                 | 99.73                  |
 
-DoRA's in-domain classification accuracy *degrades* from 34.50% at Epoch 3 to 19.45% at Epoch 7 — a decline of **−15.05 pp** over training. OOD classification similarly stagnates at ~8.9% throughout. Critically, identification accuracy under DoRA remains as high as under LoRA (≥96.90%), confirming that the failure is specific to multi-class discrimination and not a general failure to learn.
-
----
+DoRA's in-domain classification accuracy *degrades* from 34.50% at Epoch 3 to 19.45% at Epoch 7 — a decline of **−15.05 pp** over training. OOD classification stagnates at ~8.9% throughout. Critically, identification accuracy under DoRA remains as high as under LoRA (≥96.90%), confirming the failure is specific to multi-class discrimination, not a general learning failure.
 
 ### LoRA vs DoRA — Direct Comparison
 
@@ -806,15 +839,13 @@ DoRA's in-domain classification accuracy *degrades* from 34.50% at Epoch 3 to 19
 | **LoRA** | **92.31**             | **83.28**              | 96.90                 | 98.38                  |
 | DoRA     | 19.45 *(degrades)*    | 8.83                   | 96.90                 | 99.73                  |
 
-**Analysis:** DoRA's weight decomposition into magnitude and direction components introduces optimisation instability that is fatal for fine-grained multi-class disease classification. Small errors in the learned magnitude component appear to amplify misclassifications between visually similar disease classes — for instance, Sigatoka vs. Yellow & Black Sigatoka, or Cordana vs. Panama — where precise feature calibration is required. The identification task (binary Healthy vs. Diseased) is coarser and is not sensitive to these magnitude errors, which is why identification accuracy remains high and stable under both methods.
-
-**LoRA is used for all final BananaVLM models.**
+DoRA's weight decomposition into magnitude and direction components introduces optimisation instability that is fatal for fine-grained multi-class banana disease classification. Small errors in the learned magnitude component appear to amplify misclassifications between visually similar disease classes — Sigatoka vs. Yellow & Black Sigatoka, or Cordana vs. Panama — where precise feature calibration is required. The identification task (binary Healthy vs. Diseased) is coarser and is not sensitive to these magnitude errors. **LoRA is used for all final BananaVLM models.**
 
 ---
 
 ## Qualitative Evaluation (G-Eval)
 
-Beyond numerical accuracy, the quality of the model's natural language responses is assessed using the **G-Eval prompting strategy**: nine independent open-source LLM judges score model outputs on a 1–5 Likert scale across four agronomic dimensions. The Win Rate represents the fraction of pairwise comparisons where BananaVLM is preferred over the base LLaVA-v1.5-7B model.
+Response quality is assessed using the **G-Eval prompting strategy**: nine independent open-source LLM judges score model outputs on a 0–5 Likert scale across four agronomic dimensions. The Win Rate represents the fraction of pairwise comparisons where BananaVLM is preferred over the base LLaVA-v1.5-7B model.
 
 | Dimension           | Description                                               |
 |---------------------|-----------------------------------------------------------|
@@ -826,61 +857,58 @@ Beyond numerical accuracy, the quality of the model's natural language responses
 ### BananaVLM G-Eval Results
 
 | Judge Model   | Base ID | BananaVLM ID | Base Cls | BananaVLM Cls | Base Symptoms | BananaVLM Symptoms | Base Mgmt | BananaVLM Mgmt | Win Rate |
-|---------------|---------|--------------|----------|----------------|---------------|-------------------|-----------|----------------|----------|
-| Llama 3.1     | 1.47    | 4.28         | 1.87     | 4.45           | 2.86          | 4.63              | 2.87      | 4.61           | 0.92     |
-| Mistral       | 1.16    | 4.72         | 1.13     | 4.46           | 2.60          | 4.23              | 2.79      | 3.97           | 0.83     |
-| Mistral-Small | 0.72    | 3.70         | 0.80     | 3.57           | 2.17          | 3.95              | 2.93      | 3.75           | 0.89     |
-| Gemma3-12B    | 1.17    | 3.70         | 1.01     | 3.61           | 2.03          | 3.68              | 2.25      | 3.70           | 0.96     |
-| Qwen2.5-14B   | 0.81    | 3.87         | 0.55     | 3.56           | 1.48          | 3.86              | 2.75      | 3.81           | 0.90     |
-| Qwen2.5-32B   | 1.27    | 3.53         | 0.98     | 3.30           | 1.95          | 3.57              | 3.03      | 3.66           | 0.82     |
-| Qwen2.5-7B    | 1.33    | 3.68         | 1.07     | 3.18           | 2.18          | 4.01              | 2.47      | 3.58           | 0.81     |
-| Qwen2.5-72B   | 1.19    | 3.56         | 0.62     | 3.20           | 2.14          | 3.66              | 2.89      | 3.85           | 0.87     |
-| Mixtral       | 1.90    | 4.37         | 1.45     | 4.27           | 2.43          | 4.63              | 2.33      | 4.37           | 0.96     |
+|---------------|---------|--------------|----------|---------------|---------------|--------------------|-----------|----------------|----------|
+| Llama 3.1     | 1.47    | 4.28         | 1.87     | 4.45          | 2.86          | 4.63               | 2.87      | 4.61           | 0.92     |
+| Mistral       | 1.16    | 4.72         | 1.13     | 4.46          | 2.60          | 4.23               | 2.79      | 3.97           | 0.83     |
+| Mistral-Small | 0.72    | 3.70         | 0.80     | 3.57          | 2.17          | 3.95               | 2.93      | 3.75           | 0.89     |
+| Gemma3-12B    | 1.17    | 3.70         | 1.01     | 3.61          | 2.03          | 3.68               | 2.25      | 3.70           | 0.96     |
+| Qwen2.5-14B   | 0.81    | 3.87         | 0.55     | 3.56          | 1.48          | 3.86               | 2.75      | 3.81           | 0.90     |
+| Qwen2.5-32B   | 1.27    | 3.53         | 0.98     | 3.30          | 1.95          | 3.57               | 3.03      | 3.66           | 0.82     |
+| Qwen2.5-7B    | 1.33    | 3.68         | 1.07     | 3.18          | 2.18          | 4.01               | 2.47      | 3.58           | 0.81     |
+| Qwen2.5-72B   | 1.19    | 3.56         | 0.62     | 3.20          | 2.14          | 3.66               | 2.89      | 3.85           | 0.87     |
+| Mixtral       | 1.90    | 4.37         | 1.45     | 4.27          | 2.43          | 4.63               | 2.33      | 4.37           | 0.96     |
 
-BananaVLM is preferred in **81–96% of all pairwise comparisons** across every judge and every evaluation dimension. The consistent scoring lift across all four dimensions — not just classification — confirms that domain fine-tuning improves the overall quality, agronomic accuracy, and practical utility of the model's responses, not just its label prediction accuracy.
+BananaVLM is preferred in **81–96% of all pairwise comparisons** across every judge and every dimension. The consistent scoring lift across all four dimensions confirms that domain fine-tuning improves overall response quality and agronomic utility — not just label prediction accuracy.
 
 ---
 
 ## Human Expert Evaluation
 
-Five domain experts in agronomy and plant pathology independently reviewed **198 pairwise comparisons** between base model and BananaVLM outputs under a **strict blind evaluation protocol** — evaluators were not told which response came from which model. They selected the response they considered more accurate, complete, and agronomically actionable.
+Five domain experts in agronomy and plant pathology independently reviewed **198 pairwise comparisons** between base model and BananaVLM outputs under a **strict blind evaluation protocol** — evaluators were not told which response came from which model.
 
-| Evaluator     | Base Model    | BananaVLM     | Win Rate    |
-|---------------|---------------|---------------|-------------|
-| Evaluator 1   | 1 / 198       | 197 / 198     | 99.49%      |
-| Evaluator 2   | 0 / 198       | 198 / 198     | **100.00%** |
-| Evaluator 3   | 7 / 198       | 191 / 198     | 96.46%      |
-| Evaluator 4   | 4 / 198       | 194 / 198     | 97.98%      |
-| Evaluator 5   | 3 / 198       | 195 / 198     | 98.48%      |
-| **Aggregate** | **15 / 990**  | **975 / 990** | **98.48%**  |
+| Evaluator     | Base Model   | BananaVLM     | Win Rate    |
+|---------------|--------------|---------------|-------------|
+| Evaluator 1   | 1 / 198      | 197 / 198     | 99.49%      |
+| Evaluator 2   | 0 / 198      | 198 / 198     | **100.00%** |
+| Evaluator 3   | 7 / 198      | 191 / 198     | 96.46%      |
+| Evaluator 4   | 4 / 198      | 194 / 198     | 97.98%      |
+| Evaluator 5   | 3 / 198      | 195 / 198     | 98.48%      |
+| **Aggregate** | **15 / 990** | **975 / 990** | **98.48%**  |
 
-Human agronomists preferred BananaVLM in **98.48% of all comparisons** (975 out of 990 total). The near-unanimous agreement across five independent evaluators — closely corroborated by automated G-Eval win rates of 0.81–0.96 across nine LLM judges — provides strong convergent validity confirming the practical agronomic utility introduced by domain fine-tuning.
+Human agronomists preferred BananaVLM in **98.48% of all comparisons** (975 out of 990 total). The near-unanimous agreement across five independent evaluators, closely corroborated by automated G-Eval win rates of 0.81–0.96 across nine LLM judges, provides strong convergent validity confirming the practical agronomic utility of domain fine-tuning.
 
 ---
 
 ## Conclusion
 
-BananaVLM demonstrates that **targeted domain adaptation through automated instruction tuning is a highly effective and scalable strategy for agricultural AI**, capable of surpassing much larger general-purpose models. Key findings:
+BananaVLM demonstrates that **targeted domain adaptation through automated instruction tuning is a highly effective and scalable strategy for banana disease AI**. Key findings:
 
-- **LoRA substantially outperforms DoRA for multi-class disease classification** (92.31% vs. 19.45% in-domain). DoRA identification accuracy remains high (96.90%), confirming the failure is specific to fine-grained class discrimination — not a general learning failure.
-- **Perfect recall on in-domain identification** (1.0000) — every diseased plant is correctly flagged, with zero false negatives. This is the most critical property for field deployment.
-- **Strong OOD generalisation** — BananaVLM retains 83.28% classification accuracy and 98.38% identification on a fully independent dataset, showing domain adaptation generalises beyond the training distribution.
-- **Domain adaptation decisively outperforms scale** — BananaVLM (7B parameters, fine-tuned) exceeds Gemini 2.5 Pro by +49.9 pp on in-domain classification and +63.2 pp OOD, and outperforms a 72B zero-shot model by more than 83 pp. Fine-tuning on domain-specific instruction data is the decisive factor; raw model scale does not compensate.
+- **LoRA substantially outperforms DoRA for multi-class classification** (92.31% vs. 19.45% in-domain). DoRA identification accuracy remains high (96.90%), confirming the failure is specific to fine-grained class discrimination, not a general learning failure.
+- **Perfect recall on in-domain identification** (1.0000) — every diseased banana plant is correctly flagged, with zero false negatives.
+- **Strong OOD generalisation** — BananaVLM retains 83.28% classification and 98.38% identification on a fully independent dataset not seen during training.
+- **Domain adaptation decisively outperforms scale** — BananaVLM (7B, fine-tuned) exceeds Gemini 2.5 Pro by +49.9 pp in-domain and +63.2 pp OOD, and outperforms Qwen2.5-VL-72B (zero-shot) by more than 83 pp. Fine-tuning on domain-specific instruction data is the decisive factor.
 - **Expert validation confirms practical utility** — Human agronomists preferred BananaVLM in 98.48% of 990 blind comparisons, corroborated by G-Eval win rates of 0.81–0.96 across nine independent LLM judges.
 
 ---
 
 ## Limitations and Future Work
 
-- **Bunchy Top Insect Pest generalisation:** The lowest-performing class (in-domain F1: 0.59, OOD recall: 0.253) requires targeted augmentation, synthetic data generation, or few-shot adaptation strategies. Insect damage is visually heterogeneous and does not follow the discrete lesion patterns typical of fungal and bacterial diseases.
-- **Banana variety coverage:** The dataset covers standard Cavendish-type bananas; performance on other commercially important varieties (Gros Michel, Plantain, Red Banana) remains untested.
+- **Bunchy Top Insect Pest generalisation:** The lowest-performing class (in-domain F1: 0.59, OOD recall: 0.253) requires targeted augmentation, synthetic data generation, or few-shot adaptation. Insect damage is visually heterogeneous and does not follow the discrete lesion patterns of fungal/bacterial diseases.
+- **Banana variety coverage:** The dataset covers standard Cavendish-type bananas; performance on other varieties (Gros Michel, Plantain, Red Banana) remains untested.
 - **Multilingual and low-resource deployment:** Adapting for multilingual instruction tuning and on-device deployment via 4-bit quantisation would substantially increase accessibility for smallholder farmers in developing regions.
-- **Continual learning:** A continual learning framework would allow incremental model updates as new disease variants or regional strains emerge without full retraining.
-- **Mobile field deployment:** Integration into a mobile application with real-time inference, GPS-tagged disease reporting, offline operation mode, and agronomist feedback loops is an important direction for translating research into practical impact.
-- **Crop extension:** The same three-stage BananaInstruct pipeline can be directly applied to other staple crops. This has already been demonstrated for paddy (PaddyVLM, Kumar et al. 2026) and groundnut (GroundnutVLM), validating the pipeline's generalisability.
-
----
-
+- **Continual learning:** A framework for incremental model updates as new disease variants or regional strains emerge without full retraining.
+- **Mobile field deployment:** Integration into a mobile application with real-time inference, GPS-tagged disease reporting, offline operation mode, and agronomist feedback loops.
+- **Crop extension:** The same three-stage BananaInstruct pipeline has already been applied to paddy (PaddyVLM, Kumar et al. 2026) and groundnut (GroundnutVLM), validating the pipeline's generalisability to other staple crops.
 
 ---
 
@@ -896,4 +924,3 @@ BananaVLM demonstrates that **targeted domain adaptation through automated instr
 - Liu et al. (2024). DoRA: Weight-Decomposed Low-Rank Adaptation. *arXiv:2402.09353.*
 - Liu et al. (2023). G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment. *EMNLP.*
 - Rajbhandari et al. (2020). ZeRO: Memory Optimizations Toward Training Trillion Parameter Models. *SC20.*
-
