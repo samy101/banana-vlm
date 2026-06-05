@@ -1,5 +1,7 @@
 # BananaVLM: Domain-Adapted Vision–Language Model for Banana Disease Diagnosis
 
+> **Master of Technology Thesis** — Artificial Intelligence  
+> Sangam Kumar Jena · Robert Bosch Centre for Cyber-Physical Systems, Indian Institute of Science, Bangalore · May 2026
 
 ---
 
@@ -51,7 +53,7 @@ The challenge is not merely economic. As global population is projected to reach
 
 The consequences of delayed or incorrect diagnosis cascade quickly. A fungal infection identified a week late can spread to an entire field. A viral disease misidentified as a nutrient deficiency receives the wrong treatment. A farmer who cannot name the disease cannot source the correct fungicide, cannot follow quarantine protocols, and cannot report an outbreak to regional authorities. Each missed diagnosis is a compounding failure — agronomic, economic, and systemic.
 
-> **Banana** is the world's most consumed fruit and a dietary staple for over 400 million people across Sub-Saharan Africa, South and Southeast Asia, and Latin America. It is threatened by at least eight major diseases — including Fusarium wilt (Panama disease), Black and Yellow Sigatoka, Moko (*Banana Xanthomonas wilt*), Cordana leaf spot, and Banana Bunchy Top Virus — many of which are visually similar in early stages and require expert differentiation to diagnose correctly.
+>  **Banana** is the world's most consumed fruit and a dietary staple for over 400 million people across Sub-Saharan Africa, South and Southeast Asia, and Latin America. It is threatened by at least eight major diseases — including Fusarium wilt (Panama disease), Black and Yellow Sigatoka, Moko (*Banana Xanthomonas wilt*), Cordana leaf spot, and Banana Bunchy Top Virus — many of which are visually similar in early stages and require expert differentiation to diagnose correctly.
 
 The global scale of this problem demands automated, accessible, and explainable diagnostic tools — ones that work in the field, on a mobile device, and without an agronomist standing next to the farmer.
 
