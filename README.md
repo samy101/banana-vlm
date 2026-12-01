@@ -1,6 +1,6 @@
 # BananaVLM: Domain-Adapted Vision–Language Model for Banana Disease Diagnosis
 
-
+[![arXiv](https://img.shields.io/badge/arXiv-2609.25040-B31B1B.svg)](https://arxiv.org/abs/2609.25040)
 
 ## Abstract
 
