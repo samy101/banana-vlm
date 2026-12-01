@@ -2,6 +2,11 @@
 
 [![arXiv](https://img.shields.io/badge/arXiv-2609.25040-B31B1B.svg)](https://arxiv.org/abs/2609.25040)
 
+
+
+<img width="675" height="765" alt="image" src="https://github.com/user-attachments/assets/8e9a7111-1028-4f1a-ab83-5e0d8da6495b" />
+
+
 ## Abstract
 
 Banana diseases are a major cause of agricultural yield loss in tropical and subtropical regions worldwide, yet accurate field diagnosis remains difficult due to the strong visual similarity between many disease classes and the limited availability of trained agronomists in farming communities. Although recent vision–language models (VLMs) have demonstrated strong general-purpose image understanding, they consistently fail at the fine-grained visual patterns required for agricultural disease classification — a finding corroborated by related work in crop-specific VLMs such as PaddyVLM (Arun Kumar, Sangam Kumar Jena, Pandarasamy Arjunan, AAAI AgriAI Workshop 2026).
